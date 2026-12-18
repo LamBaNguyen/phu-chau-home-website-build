@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { MessageCircle, PhoneCall } from 'lucide-react'
 import { formatContactPhone } from '@/lib/contact'
+import { siteAssetUrl } from '@/lib/catalog'
 
 export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: string | null }) {
   const phoneDigits = phone?.replace(/\D/g, '') ?? ''
@@ -13,7 +14,7 @@ export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: stri
       <div className="shell footer-grid">
         <div className="footer-brand">
           <Link className="footer-logo-link" href="/" aria-label="Phú Châu Home - Trang chủ">
-            <Image className="footer-brand-logo" src="/phu-chau-logo-footer.png" alt="" width={991} height={249} />
+            <Image className="footer-brand-logo" src={siteAssetUrl('phu-chau-logo-footer.png')} alt="" width={991} height={249} />
           </Link>
           <p>CHÂU CHỌN CHẤT</p>
           <span>Chọn lựa tinh tế cho không gian sống bền lâu.</span>

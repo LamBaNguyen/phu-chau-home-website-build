@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { Be_Vietnam_Pro } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { siteAssetUrl } from '@/lib/catalog'
 
 const beVietnamPro = Be_Vietnam_Pro({ weight: ['400', '500', '600', '700'], subsets: ['latin', 'vietnamese'], variable: '--font-be-vietnam-pro', display: 'swap' })
 
@@ -16,14 +17,14 @@ export const metadata: Metadata = {
     siteName: 'Phú Châu Home',
     title: 'Phú Châu Home | Châu chọn chất',
     description: 'Lựa chọn tinh tế cho không gian sống bền lâu.',
-    images: ['/phu-chau-hero.png'],
+    images: [siteAssetUrl('phu-chau-hero.png')],
   },
   icons: {
     icon: [
-      { url: '/icon-light-32x32.png', sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: light)' },
-      { url: '/icon-dark-32x32.png', sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: dark)' },
+      { url: siteAssetUrl('icon-light-32x32.png'), sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: light)' },
+      { url: siteAssetUrl('icon-dark-32x32.png'), sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: dark)' },
     ],
-    apple: '/apple-icon.png',
+    apple: siteAssetUrl('apple-icon.png'),
   },
 }
 
