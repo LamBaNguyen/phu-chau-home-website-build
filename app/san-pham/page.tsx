@@ -11,25 +11,32 @@ export const metadata: Metadata = {
   description: 'Khám phá danh mục thiết bị vệ sinh, nhà bếp, thiết bị nước, nội thất và vật liệu hoàn thiện tại Phú Châu Home.',
 }
 
-type SearchParams = Promise<{ q?: string; category?: string; brand?: string; sort?: string; page?: string; new?: string }>
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 export default async function ProductListingPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
-  const query = (params.q || '').trim().slice(0, 100)
+  const param = (key: string) => {
+    const value = params[key]
+    return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
+  }
+  const query = param('q').slice(0, 100)
   const supabase = await createClient()
-  const [categoryResult, brandResult, contactResult] = await Promise.all([
+  const [categoryResult, brandResult, attributeResult, contactResult] = await Promise.all([
     supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').eq('is_published', true).order('sort_order'),
     supabase.from('brands').select('id,name,slug').eq('is_published', true).order('name'),
+    supabase.from('product_attributes').select('id,name,slug,unit,sort_order').order('sort_order').limit(6),
     supabase.from('site_settings').select('setting_value').eq('setting_key', 'contact').maybeSingle(),
   ])
   const categories = (categoryResult.data ?? []) as Category[]
   const roots = categories.filter((item) => !item.parent_id)
-  const activeCategory = categories.find((item) => item.slug === params.category)
-  const activeBrand = (brandResult.data ?? []).find((item) => item.slug === params.brand)
+  const attributes = attributeResult.data ?? []
+  const activeCategory = categories.find((item) => item.slug === param('category'))
+  const activeBrand = (brandResult.data ?? []).find((item) => item.slug === param('brand'))
   const selectedBrand = activeBrand?.id
-  const page = Math.max(1, Math.min(1000, Number.parseInt(params.page || '1', 10) || 1))
+  const page = Math.max(1, Math.min(1000, Number.parseInt(param('page') || '1', 10) || 1))
   const pageSize = 24
-  const sort = ['name', 'price'].includes(params.sort || '') ? params.sort! : 'recent'
+  const sortParam = param('sort')
+  const sort = ['name', 'price'].includes(sortParam) ? sortParam : 'recent'
   let productIds: string[] | null = null
 
   if (activeCategory) {
@@ -45,15 +52,30 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     productIds = [...new Set((relations ?? []).map((row) => row.product_id))]
   }
 
+  const selectedAttributes = attributes.flatMap((attribute) => {
+    const value = param(`attr_${attribute.id}`).slice(0, 80)
+    return value ? [{ id: attribute.id, value }] : []
+  })
+  const attributeMatches = await Promise.all(selectedAttributes.map(async (attribute) => {
+    const { data } = await supabase.from('product_attribute_values').select('product_id').eq('attribute_id', attribute.id).eq('value', attribute.value).limit(2000)
+    return new Set((data ?? []).map((row) => row.product_id))
+  }))
+  for (const matchingIds of attributeMatches) {
+    productIds = productIds === null ? [...matchingIds] : productIds.filter((id) => matchingIds.has(id))
+  }
+
   let productQuery = supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,price,created_at,brands(name,slug)', { count: 'exact' }).eq('is_published', true)
-  if (query) productQuery = productQuery.ilike('name', `%${query.replace(/[%_]/g, '')}%`)
-  if (productIds !== null) productQuery = productQuery.in('id', productIds)
+  const safeQuery = query.replace(/[\\,().:%_*\"]/g, '')
+  if (safeQuery) productQuery = productQuery.or(`name.ilike.%${safeQuery}%,sku.ilike.%${safeQuery}%`)
+  if (productIds !== null && productIds.length) productQuery = productQuery.in('id', productIds)
   if (selectedBrand) productQuery = productQuery.eq('brand_id', selectedBrand)
-  if (params.new === '1') productQuery = productQuery.eq('is_new_arrival', true)
+  if (param('new') === '1') productQuery = productQuery.eq('is_new_arrival', true)
   if (sort === 'name') productQuery = productQuery.order('name', { ascending: true })
   else if (sort === 'price') productQuery = productQuery.order('price', { ascending: true, nullsFirst: false })
   else productQuery = productQuery.order('created_at', { ascending: false })
-  const { data: productRows, count } = await productQuery.range((page - 1) * pageSize, page * pageSize - 1)
+  const result = productIds?.length === 0 ? { data: [], count: 0 } : await productQuery.range((page - 1) * pageSize, page * pageSize - 1)
+  const productRows = result.data
+  const count = result.count
   const contact = (contactResult.data?.setting_value ?? {}) as { phone?: string }
   const products = (productRows ?? []) as Product[]
   const total = count ?? 0
@@ -62,9 +84,10 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   const pageUrl = (targetPage: number) => {
     const url = new URL(filterPath, 'https://phuchauhome.vn')
     if (query) url.searchParams.set('q', query)
-    if (params.brand) url.searchParams.set('brand', params.brand)
-    if (params.sort) url.searchParams.set('sort', params.sort)
-    if (params.new === '1') url.searchParams.set('new', '1')
+    if (param('brand')) url.searchParams.set('brand', param('brand'))
+    if (param('sort')) url.searchParams.set('sort', param('sort'))
+    if (param('new') === '1') url.searchParams.set('new', '1')
+    for (const attribute of selectedAttributes) url.searchParams.set(`attr_${attribute.id}`, attribute.value)
     if (targetPage > 1) url.searchParams.set('page', String(targetPage))
     return `${url.pathname}${url.search}`
   }
@@ -75,13 +98,15 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     <nav className="catalog-filters" aria-label="Lọc theo danh mục"><Link className={!activeCategory ? 'active' : ''} href="/san-pham">Tất cả</Link>{roots.map((item) => <Link className={activeCategory?.id === item.id ? 'active' : ''} key={item.id} href={`/danh-muc/${item.slug}`}>{item.name}</Link>)}</nav>
     <form className="catalog-filter-form" action={filterPath} method="get">
       {query && <input type="hidden" name="q" value={query} />}
-      <label>Thương hiệu<select name="brand" defaultValue={params.brand || ''}><option value="">Tất cả thương hiệu</option>{(brandResult.data ?? []).map((brand) => <option value={brand.slug} key={brand.id}>{brand.name}</option>)}</select></label>
+      <label>Thương hiệu<select name="brand" defaultValue={param('brand')}><option value="">Tất cả thương hiệu</option>{(brandResult.data ?? []).map((brand) => <option value={brand.slug} key={brand.id}>{brand.name}</option>)}</select></label>
       <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="recent">Mới nhất</option><option value="name">Tên A–Z</option><option value="price">Giá thấp đến cao</option></select></label>
-      <label className="catalog-new-filter"><input type="checkbox" name="new" value="1" defaultChecked={params.new === '1'} /> Hàng mới về</label>
+      <label className="catalog-new-filter"><input type="checkbox" name="new" value="1" defaultChecked={param('new') === '1'} /> Hàng mới về</label>
+      {attributes.length > 0 && <details className="catalog-attribute-filter"><summary>Lọc theo thông số kỹ thuật</summary><div>{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}{attribute.unit ? ` (${attribute.unit})` : ''}<input type="text" name={`attr_${attribute.id}`} maxLength={80} defaultValue={param(`attr_${attribute.id}`)} placeholder="Nhập giá trị chính xác" /></label>)}</div></details>}
       <button className="button button-dark" type="submit">Áp dụng bộ lọc</button>
     </form>
-    {query && <p className="search-context">Kết quả tìm kiếm cho <strong>“{query}”</strong></p>}
-    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="catalog-empty"><span className="empty-mark">P</span><h2>{query || params.brand || params.new ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || params.brand || params.new ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
+    {query && <p className="search-context">Kết quả tìm kiếm theo tên hoặc mã sản phẩm cho <strong>“{query}”</strong></p>}
+    {selectedAttributes.length > 0 && <p className="search-context">Đang lọc theo {selectedAttributes.map((item) => attributes.find((attribute) => attribute.id === item.id)?.name).filter(Boolean).join(', ')}</p>}
+    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="catalog-empty"><span className="empty-mark">P</span><h2>{query || param('brand') || param('new') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || param('new') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
     {pages > 1 && <nav className="catalog-pagination" aria-label="Phân trang"><Link aria-disabled={page <= 1} href={pageUrl(Math.max(1, page - 1))}>← Trước</Link><span>Trang {page} / {pages}</span><Link aria-disabled={page >= pages} href={pageUrl(Math.min(pages, page + 1))}>Tiếp →</Link></nav>}
   </main><SiteFooter phone={contact.phone} /></>
 }
