@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Search, Menu, Phone } from 'lucide-react'
 import type { Category } from '@/lib/catalog'
 import { BrandLogo } from '@/components/storefront/brand-logo'
+import { formatContactPhone } from '@/lib/contact'
 
 type SiteHeaderProps = { categories: Category[]; phone?: string | null }
 
@@ -36,7 +37,7 @@ export function SiteHeader({ categories, phone }: SiteHeaderProps) {
           </form>
           <div className="header-contact">
             <span className="contact-icon"><Phone aria-hidden="true" /></span>
-            <span><small>Hotline tư vấn</small>{phone ? <a href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a> : <Link href="/lien-he">Liên hệ tư vấn</Link>}</span>
+            <span><small>Hotline tư vấn</small>{phone ? <a href={`tel:${phone.replace(/\D/g, '')}`}>{formatContactPhone(phone)}</a> : <Link href="/lien-he">Liên hệ tư vấn</Link>}</span>
           </div>
         </div>
         <nav className="desktop-nav shell" aria-label="Điều hướng chính">
