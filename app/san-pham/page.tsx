@@ -67,7 +67,15 @@ export default async function ProductListingPage({ searchParams }: { searchParam
 
   let productQuery = supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,price,created_at,brands(name,slug)', { count: 'exact' }).eq('is_published', true)
   const safeQuery = query.replace(/[\\,().:%_*\"]/g, '')
-  if (safeQuery) productQuery = productQuery.or(`name.ilike.%${safeQuery}%,sku.ilike.%${safeQuery}%`)
+  if (safeQuery) {
+    const normalizedQuery = safeQuery.toLocaleLowerCase('vi')
+    const matchingBrandIds = (brandResult.data ?? [])
+      .filter((brand) => brand.name.toLocaleLowerCase('vi').includes(normalizedQuery))
+      .map((brand) => brand.id)
+    const searchFilters = [`name.ilike.%${safeQuery}%`, `sku.ilike.%${safeQuery}%`]
+    if (matchingBrandIds.length) searchFilters.push(`brand_id.in.(${matchingBrandIds.join(',')})`)
+    productQuery = productQuery.or(searchFilters.join(','))
+  }
   if (productIds !== null && productIds.length) productQuery = productQuery.in('id', productIds)
   if (selectedBrand) productQuery = productQuery.eq('brand_id', selectedBrand)
   if (param('new') === '1') productQuery = productQuery.eq('is_new_arrival', true)
