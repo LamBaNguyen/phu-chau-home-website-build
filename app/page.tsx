@@ -54,7 +54,7 @@ export default async function HomePage() {
           <Image className="hero-photo" src={heroImage} alt="Phòng tắm hiện đại với bồn tắm độc lập và bề mặt đá tự nhiên" fill priority sizes="100vw" />
           <div className="hero-shade" />
           <div className="shell hero-content">
-            <p className="eyebrow eyebrow-light"><span /> PHÚ CHÂU HOME · CHÂU CHỌN CHẤT</p>
+            <p className="eyebrow eyebrow-light"><span /> PHÚ CHÂU HOME · CHỌN CHẤT LƯỢNG</p>
             <h1>{hero.title.split('\n').map((line, index) => <span key={line}>{line}{index === 0 && <br />}</span>)}</h1>
             <p className="hero-description">{hero.description}</p>
             <div className="hero-actions"><Link href="/san-pham" className="button button-light">Khám phá sản phẩm <ArrowUpRight aria-hidden="true" /></Link><Link href="/lien-he" className="text-link text-link-light">Tư vấn không gian <ArrowRight aria-hidden="true" /></Link></div>

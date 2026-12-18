@@ -263,12 +263,13 @@ img { display: block; }
   .mobile-menu-panel a { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .mobile-menu-panel a:last-child { border: 0; }
   .brand-logo-header { width: 154px; height: 56px; }
+  .brand-logo-tagline { font-size: 11px; letter-spacing: .08em; }
   .header-search { display: none; }
   .mobile-search { position: relative; display: block; }
   .mobile-search summary { display: grid; width: 36px; height: 36px; place-items: center; list-style: none; cursor: pointer; }
   .mobile-search summary::-webkit-details-marker { display: none; }
   .mobile-search summary svg { width: 20px; }
-  .mobile-search form { position: absolute; top: calc(100% + 15px); right: -46px; z-index: 5; width: min(88vw, 360px); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
+  .mobile-search form { position: fixed; top: 81px; right: 22px; z-index: 25; box-sizing: border-box; width: min(360px, calc(100vw - 44px)); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
   .mobile-search input { min-width: 0; flex: 1; height: 40px; padding: 0 10px; border: 1px solid var(--border); background: var(--beige); color: var(--brown); font-size: 14px; }
   .mobile-search button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; background: var(--brown); color: var(--white); cursor: pointer; }
   .mobile-search button svg { width: 18px; }
@@ -287,7 +288,8 @@ img { display: block; }
   .mobile-menu-panel { position: absolute; top: calc(100% + 17px); left: -18px; z-index: 4; width: min(82vw, 340px); display: flex; flex-direction: column; padding: 13px 18px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
   .mobile-menu-panel a { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .mobile-menu-panel a:last-child { border: 0; }
-.brand-logo-header { width: 154px; height: 56px; }
+  .brand-logo-header { width: 154px; height: 56px; }
+  .brand-logo-tagline { font-size: 11px; letter-spacing: .08em; }
 .footer-brand-logo { width: min(100%, 260px); }
 .brand-logo-admin { width: 148px; height: 56px; }
   .header-search { display: none; }
@@ -295,7 +297,7 @@ img { display: block; }
   .mobile-search summary { display: grid; width: 36px; height: 36px; place-items: center; list-style: none; cursor: pointer; }
   .mobile-search summary::-webkit-details-marker { display: none; }
   .mobile-search summary svg { width: 20px; }
-  .mobile-search form { position: absolute; top: calc(100% + 15px); right: -46px; z-index: 5; width: min(88vw, 360px); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
+  .mobile-search form { position: fixed; top: 81px; right: 18px; z-index: 25; box-sizing: border-box; width: min(360px, calc(100vw - 36px)); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
   .mobile-search input { min-width: 0; flex: 1; height: 40px; padding: 0 10px; border: 1px solid var(--border); background: var(--beige); color: var(--brown); font-size: 14px; }
   .mobile-search button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; background: var(--brown); color: var(--white); cursor: pointer; }
   .mobile-search button svg { width: 18px; }
