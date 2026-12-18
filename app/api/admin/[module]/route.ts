@@ -1,0 +1,161 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import sanitizeHtml from 'sanitize-html'
+import { findAdminModule } from '@/lib/admin/modules'
+import { canAccessRole, getAdminContext, isSameOrigin } from '@/lib/admin/server'
+
+function error(message: string, status: number) { return NextResponse.json({ error: message }, { status }) }
+function recordKeyValues(module: NonNullable<ReturnType<typeof findAdminModule>>, id: string) {
+  const fields = module.keyFields ?? [module.primaryKey]
+  const parts = id.split(':')
+  if (parts.length !== fields.length || parts.some((part) => !part || part.length > 100)) return null
+  const values = Object.fromEntries(fields.map((field, index) => [field, parts[index]]))
+  if (fields.some((field) => (field === 'id' || field.endsWith('_id')) && !z.string().uuid().safeParse(values[field]).success)) return null
+  return values
+}
+function withRecordKey(query: any, values: Record<string, string>) {
+  return Object.entries(values).reduce((current, [field, value]) => current.eq(field, value), query)
+}
+export function normalizeAdminValues(values: unknown, fields: NonNullable<ReturnType<typeof findAdminModule>>['fields']) {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return null
+  const input = values as Record<string, unknown>
+  const allowed = new Map(fields.map((field) => [field.name, field]))
+  if (Object.keys(input).some((key) => !allowed.has(key))) return null
+  const result: Record<string, unknown> = {}
+  for (const [key, field] of allowed) {
+    if (!(key in input)) continue
+    const value = input[key]
+    if (field.kind === 'boolean') {
+      if (typeof value !== 'boolean') return null
+      result[key] = value
+    } else if (field.kind === 'number') {
+      if (value === '' || value === null) { result[key] = null; continue }
+      const numberValue = typeof value === 'number' ? value : Number(value)
+      if (!Number.isFinite(numberValue) || Math.abs(numberValue) > 1_000_000_000) return null
+      result[key] = numberValue
+    } else if (field.kind === 'json') {
+      if (typeof value !== 'string' && (typeof value !== 'object' || value === null)) return null
+      try { result[key] = typeof value === 'string' ? JSON.parse(value) : value } catch { return null }
+    } else if (field.kind === 'datetime') {
+      if (value === '' || value === null) { result[key] = null; continue }
+      if (typeof value !== 'string' || value.length > 40 || Number.isNaN(Date.parse(value))) return null
+      result[key] = new Date(value).toISOString()
+    } else if (field.kind === 'relation') {
+      if (value === '' || value === null) { if (field.required) return null; result[key] = null; continue }
+      if (typeof value !== 'string' || !z.string().uuid().safeParse(value).success) return null
+      result[key] = value
+    } else {
+      if (value === null || value === '') { if (field.required) return null; result[key] = null; continue }
+      if (typeof value !== 'string' || value.length > (field.maxLength ?? 8000)) return null
+      if (field.required && !value.trim()) return null
+      if (field.kind === 'select' && !field.options?.includes(value)) return null
+      result[key] = field.kind === 'richtext'
+        ? sanitizeHtml(value, { allowedTags: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'blockquote', 'h2', 'h3', 'h4', 'a'], allowedAttributes: { a: ['href', 'target', 'rel'] }, allowedSchemes: ['http', 'https', 'mailto'] })
+        : value.trim()
+    }
+  }
+  for (const field of fields) if (field.required && !(field.name in result)) return null
+  return result
+}
+
+export async function GET(request: Request, { params }: { params: Promise<{ module: string }> }) {
+  const { module: key } = await params
+  const module = findAdminModule(key)
+  const context = await getAdminContext()
+  if (!module || !context || !canAccessRole(context.role, 'read', key)) return error('Không có quyền truy cập.', 403)
+  const url = new URL(request.url)
+  const search = (url.searchParams.get('q') || '').trim().slice(0, 100)
+  const client = context.client
+  let query = client.from(module.table).select('*').order(module.orderField, { ascending: module.orderAscending ?? false }).limit(100)
+  if (search && module.searchField) query = query.ilike(module.searchField, `%${search.replace(/[%_,]/g, '')}%`)
+  const { data, error: queryError } = await query
+  if (queryError) return error('Không thể tải dữ liệu.', 503)
+  return NextResponse.json({ items: data ?? [], role: context.role })
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ module: string }> }) {
+  const { module: key } = await params
+  const module = findAdminModule(key)
+  const context = await getAdminContext()
+  if (!module || !context || module.readOnly || !canAccessRole(context.role, 'write', key)) return error('Không có quyền tạo nội dung.', 403)
+  if (!isSameOrigin(request)) return error('Yêu cầu không hợp lệ.', 403)
+  if (module.createRoles && !module.createRoles.includes(context.role)) return error('Không có quyền tạo nội dung.', 403)
+  let body: unknown
+  try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
+  const parsed = z.object({ values: z.record(z.string(), z.unknown()) }).safeParse(body)
+  if (!parsed.success) return error('Dữ liệu không hợp lệ.', 400)
+  const values = normalizeAdminValues(parsed.data.values, module.fields)
+  if (!values) return error('Kiểm tra lại các trường bắt buộc và định dạng dữ liệu.', 400)
+  const { data, error: writeError } = await context.client.from(module.table).insert(values).select().single()
+  if (writeError) return error('Không thể lưu thay đổi. Hãy kiểm tra dữ liệu và các liên kết liên quan.', 400)
+  await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'create', entity_type: key, entity_id: data[module.primaryKey] ?? null, details: { fields: Object.keys(values) } })
+  return NextResponse.json({ item: data }, { status: 201 })
+}
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ module: string }> }) {
+  const { module: key } = await params
+  const module = findAdminModule(key)
+  const context = await getAdminContext()
+  if (!module || !context || module.readOnly || !canAccessRole(context.role, 'write', key)) return error('Không có quyền cập nhật nội dung.', 403)
+  if (!isSameOrigin(request)) return error('Yêu cầu không hợp lệ.', 403)
+  let body: unknown
+  try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
+  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]), values: z.record(z.string(), z.unknown()) }).safeParse(body)
+  if (!parsed.success) return error('Dữ liệu không hợp lệ.', 400)
+  const values = normalizeAdminValues(parsed.data.values, module.fields)
+  if (!values || Object.keys(values).length === 0) return error('Không có thay đổi hợp lệ.', 400)
+  if ('updated_at' in Object(values)) values.updated_at = new Date().toISOString()
+  const updatedTables = ['products', 'categories', 'brands', 'posts', 'pages', 'banners', 'home_sections', 'collections', 'projects', 'showrooms', 'inquiries', 'site_settings']
+  if (updatedTables.includes(module.table)) values.updated_at = new Date().toISOString()
+  const keyValues = recordKeyValues(module, parsed.data.id)
+  if (!keyValues) return error('Mã nội dung không hợp lệ.', 400)
+  const { data: before } = await withRecordKey(context.client.from(module.table).select('*'), keyValues).maybeSingle()
+  if (!before) return error('Không tìm thấy nội dung cần cập nhật.', 404)
+  const { data, error: writeError } = await withRecordKey(context.client.from(module.table).update(values), keyValues).select().maybeSingle()
+  if (writeError || !data) return error('Không thể lưu thay đổi. Hãy kiểm tra dữ liệu và các liên kết liên quan.', 400)
+  const versionedModules = ['products', 'categories', 'brands', 'posts', 'pages', 'banners', 'home_sections', 'collections', 'projects', 'showrooms']
+  const details = versionedModules.includes(key) ? { before, after: data } : { fields: Object.keys(values) }
+  await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'update', entity_type: key, entity_id: data[module.primaryKey] ?? null, details })
+  return NextResponse.json({ item: data })
+}
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ module: string }> }) {
+  const { module: key } = await params
+  const module = findAdminModule(key)
+  const context = await getAdminContext()
+  if (!module || !context || module.readOnly || !canAccessRole(context.role, 'delete', key) || module.deleteRoles?.length === 0) return error('Không có quyền xóa nội dung.', 403)
+  if (!isSameOrigin(request)) return error('Yêu cầu không hợp lệ.', 403)
+  let body: unknown
+  try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
+  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]) }).safeParse(body)
+  if (!parsed.success) return error('Dữ liệu không hợp lệ.', 400)
+  if (key === 'media_assets') {
+    const { data: asset, error: assetError } = await context.client.from('media_assets').select('file_path').eq('id', parsed.data.id).maybeSingle()
+    if (assetError || !asset) return error('Không tìm thấy tệp trong thư viện.', 404)
+    const references = await Promise.all([
+      context.client.from('products').select('id').eq('main_image_path', asset.file_path).limit(1),
+      context.client.from('categories').select('id').eq('image_path', asset.file_path).limit(1),
+      context.client.from('brands').select('id').eq('logo_path', asset.file_path).limit(1),
+      context.client.from('brands').select('id').eq('cover_path', asset.file_path).limit(1),
+      context.client.from('posts').select('id').eq('cover_path', asset.file_path).limit(1),
+      context.client.from('banners').select('id').eq('image_path', asset.file_path).limit(1),
+      context.client.from('collections').select('id').eq('cover_path', asset.file_path).limit(1),
+      context.client.from('projects').select('id').eq('cover_path', asset.file_path).limit(1),
+      context.client.from('showrooms').select('id').eq('image_path', asset.file_path).limit(1),
+      context.client.from('product_images').select('id').eq('file_path', asset.file_path).limit(1),
+      context.client.from('home_sections').select('id,settings').limit(500),
+    ])
+    if (references.some((result) => result.error)) return error('Không thể xác minh việc sử dụng tệp. Không xóa được.', 503)
+    const homeSectionUsesFile = (references[10].data ?? []).some((row) => JSON.stringify(row.settings).includes(asset.file_path))
+    if (references.slice(0, 10).some((result) => result.data?.length) || homeSectionUsesFile) return error('Tệp đang được sử dụng trên website. Hãy gỡ ảnh khỏi nội dung trước khi xóa.', 409)
+    const { error: storageError } = await context.client.storage.from('phu-chau-media').remove([asset.file_path])
+    if (storageError) return error('Không thể xóa tệp khỏi bộ nhớ.', 503)
+  }
+  const keyValues = recordKeyValues(module, parsed.data.id)
+  if (!keyValues) return error('Mã nội dung không hợp lệ.', 400)
+  const { error: deleteError } = await withRecordKey(context.client.from(module.table).delete(), keyValues)
+  if (deleteError) return error('Không thể xóa nội dung đang được tham chiếu.', 409)
+  const entityId = Object.values(keyValues).length === 1 && z.string().uuid().safeParse(parsed.data.id).success ? parsed.data.id : null
+  await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'delete', entity_type: key, entity_id: entityId, details: { key: entityId ? undefined : parsed.data.id } })
+  return NextResponse.json({ ok: true })
+}

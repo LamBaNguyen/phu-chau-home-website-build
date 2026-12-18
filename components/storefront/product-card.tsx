@@ -1,0 +1,24 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Product } from '@/lib/catalog'
+import { publicImageUrl } from '@/lib/catalog'
+
+export function ProductCard({ product, client }: { product: Product; client: SupabaseClient }) {
+  const imageUrl = publicImageUrl(client, product.main_image_path)
+  const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands
+  return (
+    <article className="product-card">
+      <Link className="product-image" href={`/san-pham/${product.slug}`} aria-label={`Xem ${product.name}`}>
+        {imageUrl ? <Image src={imageUrl} alt={product.name} fill sizes="(max-width: 640px) 48vw, (max-width: 1024px) 30vw, 25vw" unoptimized /> : <span className="product-image-empty">PHÚ CHÂU HOME</span>}
+        {product.is_new_arrival && <span className="product-tag">Mới</span>}
+      </Link>
+      <div className="product-copy">
+        {brand?.name && <span className="product-brand">{brand.name}</span>}
+        <h3><Link href={`/san-pham/${product.slug}`}>{product.name}</Link></h3>
+        <p>{product.short_description || 'Khám phá chi tiết và nhận tư vấn phù hợp cho không gian của bạn.'}</p>
+        <Link className="product-quote" href={`/san-pham/${product.slug}`}>Liên hệ báo giá <span aria-hidden="true">↗</span></Link>
+      </div>
+    </article>
+  )
+}
