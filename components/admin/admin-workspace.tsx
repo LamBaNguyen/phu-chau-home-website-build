@@ -25,7 +25,7 @@ export function AdminWorkspace() {
   const [navOpen, setNavOpen] = useState(false)
   const role = session?.role
   const currentModule = adminModules.find((item) => item.key === active)!
-  const moduleData = useSWR(session?.authenticated ? `/api/admin/${active}?q=${encodeURIComponent(search)}` : null, fetcher, { revalidateOnFocus: false })
+  const moduleData = useSWR(session?.authenticated && !['dashboard', 'team'].includes(active) ? `/api/admin/${active}?q=${encodeURIComponent(search)}` : null, fetcher, { revalidateOnFocus: false })
   const visibleModules = adminModules.filter((item) => role !== 'editor' || !['site_settings', 'activity_logs'].includes(item.key))
   const totals = moduleData.data?.items?.length ?? 0
   const visibleRecords = useMemo(() => moduleData.data?.items ?? [], [moduleData.data])
@@ -56,7 +56,7 @@ export function AdminWorkspace() {
     <aside className={`admin-sidebar ${navOpen ? 'is-open' : ''}`}>
       <a className="admin-brand" href="/admin"><span className="admin-brand-symbol">P</span><span><strong>PHÚ CHÂU HOME</strong><small>CMS · QUẢN TRỊ NỘI DUNG</small></span></a>
       <div className="admin-nav-label">KHÔNG GIAN LÀM VIỆC</div>
-      <button className={`admin-nav-item ${active === 'dashboard' ? 'active' : ''}`} onClick={() => { setActive('products'); setNavOpen(false) }}><LayoutDashboard size={17} /> Tổng quan</button>
+      <button className={`admin-nav-item ${active === 'dashboard' ? 'active' : ''}`} onClick={() => { setActive('dashboard'); setNavOpen(false); setEditing(undefined) }}><LayoutDashboard size={17} /> Tổng quan</button>
       <div className="admin-nav-label">NỘI DUNG WEBSITE</div>
       <nav className="admin-nav" aria-label="Quản trị nội dung">
         {visibleModules.map((item) => { const Icon = labels[item.key]?.icon ?? FileText; return <button className={`admin-nav-item ${active === item.key ? 'active' : ''}`} key={item.key} onClick={() => { setActive(item.key); setNavOpen(false); setEditing(undefined) }}><Icon size={17} /><span>{item.title}</span></button> })}
@@ -67,7 +67,7 @@ export function AdminWorkspace() {
     <div className="admin-main">
       <header className="admin-topbar"><button className="admin-menu-toggle" onClick={() => setNavOpen(!navOpen)} aria-label="Mở menu"><Menu size={20} /></button><div><span className="admin-overline">PHÚ CHÂU HOME <span>/</span> QUẢN TRỊ</span><strong>{active === 'team' ? 'Quản trị viên' : currentModule?.title ?? 'Tổng quan'}</strong></div><div className="admin-user"><span>{session.user?.email?.slice(0, 1).toUpperCase() ?? 'P'}</span><div><strong>{session.user?.email}</strong><small>{role === 'owner' ? 'Chủ sở hữu' : role === 'admin' ? 'Quản trị viên' : 'Biên tập viên'}</small></div><ChevronDown size={14} /></div></header>
       <section className="admin-content">
-        {active === 'team' ? <TeamPanel role={role!} /> : <>
+        {active === 'team' ? <TeamPanel role={role!} /> : active === 'dashboard' ? <DashboardOverview role={role!} onNavigate={setActive} /> : <>
           <div className="admin-page-heading"><div><p className="admin-eyebrow">BẢNG ĐIỀU KHIỂN NỘI DUNG</p><h1>{currentModule.title}</h1><p>{labels[active]?.description}</p></div>{!currentModule.readOnly && <button className="admin-primary" onClick={() => setEditing(null)}><Plus size={16} /> Thêm {currentModule.singular}</button>}</div>
           <div className="admin-stat-row"><div className="admin-stat"><span>BẢN GHI ĐANG HIỂN THỊ</span><strong>{totals.toLocaleString('vi-VN')}</strong><small>Tối đa 100 mục gần nhất</small></div><div className="admin-stat"><span>VAI TRÒ HIỆN TẠI</span><strong className="admin-stat-role">{role === 'owner' ? 'Chủ sở hữu' : role === 'admin' ? 'Quản trị viên' : 'Biên tập viên'}</strong><small>Quyền truy cập được kiểm tra ở máy chủ</small></div><div className="admin-stat"><span>TRẠNG THÁI HỆ THỐNG</span><strong className="admin-stat-live"><i /> Đang kết nối</strong><small>Dữ liệu đồng bộ trực tiếp với Supabase</small></div></div>
           <div className="admin-table-toolbar"><div><strong>Danh sách {currentModule.title.toLowerCase()}</strong><small>{totals} mục trong kết quả hiện tại</small></div><form className="admin-search" onSubmit={(event) => { event.preventDefault(); setSearch(query.trim()) }}><Search size={16} /><label className="sr-only" htmlFor="admin-search">Tìm kiếm nội dung</label><input id="admin-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm trong danh sách" /><button type="submit" aria-label="Tìm kiếm"><Filter size={15} /></button></form></div>
@@ -83,6 +83,25 @@ export function AdminWorkspace() {
     {editing !== undefined && active !== 'team' && <RecordEditor key={`${active}-${editing ? adminRecordKey(currentModule, editing) : 'new'}`} moduleKey={active} fields={currentModule.fields} item={editing} primaryKey={currentModule.primaryKey} role={role!} onClose={() => setEditing(undefined)} onSaved={async () => { setEditing(undefined); setMessage('Đã lưu thay đổi.'); await moduleData.mutate() }} />}
     {historyTarget && <VersionHistory moduleKey={historyTarget.module} id={historyTarget.id} onClose={() => setHistoryTarget(null)} onRestored={async () => { setHistoryTarget(null); setMessage('Đã khôi phục nội dung từ phiên bản đã chọn.'); await moduleData.mutate() }} />}
   </main>
+}
+
+function DashboardOverview({ role, onNavigate }: { role: string; onNavigate: (moduleKey: string) => void }) {
+  const { data, error, isLoading, mutate: refresh } = useSWR<{ counts: Record<string, number>; error?: string }>('/api/admin/overview', fetcher, { revalidateOnFocus: true })
+  const cards = [
+    { key: 'products', title: 'Sản phẩm', hint: 'Quản lý danh mục hàng hóa', icon: Package },
+    { key: 'categories', title: 'Danh mục', hint: 'Sắp xếp cấu trúc sản phẩm', icon: Boxes },
+    { key: 'brands', title: 'Thương hiệu', hint: 'Cập nhật đối tác thương hiệu', icon: ShieldCheck },
+    { key: 'posts', title: 'Bài viết', hint: 'Tin tức và hướng dẫn', icon: FileText },
+    { key: 'media_assets', title: 'Thư viện hình ảnh', hint: 'Tài nguyên hình ảnh và video', icon: ImagePlus },
+    ...(role !== 'editor' ? [{ key: 'inquiries', title: 'Yêu cầu tư vấn', hint: 'Theo dõi khách hàng cần hỗ trợ', icon: CircleUserRound }] : []),
+  ]
+
+  return <>
+    <div className="admin-page-heading"><div><p className="admin-eyebrow">PHÚ CHÂU HOME · ĐIỀU HÀNH</p><h1>Tổng quan</h1><p>Theo dõi và cập nhật nội dung website từ một không gian làm việc.</p></div><button className="admin-primary" onClick={() => onNavigate('products')}><Plus size={16} /> Thêm sản phẩm</button></div>
+    {error || data?.error ? <div className="admin-overview-error" role="alert"><span>Không thể tải số liệu tổng quan.</span><button className="admin-secondary" onClick={() => refresh()}>Thử lại</button></div> : null}
+    <section className="admin-overview-section" aria-labelledby="overview-content-title"><h2 id="overview-content-title">Nội dung đang quản lý</h2><div className="admin-overview-grid">{cards.map((card) => { const Icon = card.icon; return <button type="button" className="admin-overview-card" key={card.key} onClick={() => onNavigate(card.key)}><span><strong>{card.title}</strong><small>{card.hint}</small><b aria-label={isLoading ? 'Đang tải số lượng' : `${data?.counts?.[card.key] ?? 0} mục`}>{isLoading ? '—' : (data?.counts?.[card.key] ?? 0).toLocaleString('vi-VN')}</b></span><Icon size={19} aria-hidden="true" /></button> })}</div></section>
+    <section className="admin-overview-section" aria-labelledby="overview-actions-title"><h2 id="overview-actions-title">Truy cập nhanh</h2><div className="admin-overview-actions"><button className="admin-secondary" onClick={() => onNavigate('banners')}><ImagePlus size={15} /> Cập nhật banner</button><button className="admin-secondary" onClick={() => onNavigate('pages')}><FileText size={15} /> Chỉnh sửa trang nội dung</button>{role !== 'editor' && <button className="admin-secondary" onClick={() => onNavigate('inquiries')}><CircleUserRound size={15} /> Xem yêu cầu tư vấn</button>}</div></section>
+  </>
 }
 
 function AdminLogin({ canBootstrap, onSignIn }: { canBootstrap: boolean; onSignIn: (email: string, password: string) => Promise<string> }) {
