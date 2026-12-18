@@ -35,8 +35,16 @@ export function SiteHeader({ categories, phone }: SiteHeaderProps) {
             <input id="site-search" name="q" placeholder="Tìm sản phẩm, thương hiệu..." />
             <button type="submit" aria-label="Tìm kiếm">Tìm</button>
           </form>
+          <details className="mobile-search">
+            <summary aria-label="Mở tìm kiếm"><Search aria-hidden="true" /></summary>
+            <form action="/san-pham" role="search">
+              <label className="sr-only" htmlFor="mobile-site-search">Tìm sản phẩm</label>
+              <input id="mobile-site-search" name="q" placeholder="Tìm sản phẩm, thương hiệu..." />
+              <button type="submit" aria-label="Tìm kiếm"><Search aria-hidden="true" /></button>
+            </form>
+          </details>
           <div className="header-contact">
-            <span className="contact-icon"><Phone aria-hidden="true" /></span>
+            {phone ? <a className="contact-icon" href={`tel:${phone.replace(/\D/g, '')}`} aria-label={`Gọi hotline ${formatContactPhone(phone)}`}><Phone aria-hidden="true" /></a> : <Link className="contact-icon" href="/lien-he" aria-label="Liên hệ tư vấn"><Phone aria-hidden="true" /></Link>}
             <span><small>Hotline tư vấn</small>{phone ? <a href={`tel:${phone.replace(/\D/g, '')}`}>{formatContactPhone(phone)}</a> : <Link href="/lien-he">Liên hệ tư vấn</Link>}</span>
           </div>
         </div>

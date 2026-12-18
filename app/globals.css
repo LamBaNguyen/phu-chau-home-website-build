@@ -88,7 +88,7 @@ img { display: block; }
 .desktop-nav { height: 45px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .desktop-nav a { color: var(--brown); font-size: 13px; font-weight: 500; white-space: nowrap; transition: color .2s; }
 .desktop-nav a:hover, .section-link:hover, .product-quote:hover { color: var(--champagne); }
-.mobile-menu { display: none; }
+.mobile-menu, .mobile-search { display: none; }
 
 .hero-section { position: relative; min-height: 600px; height: min(720px, calc(100vh - 127px)); overflow: hidden; color: var(--white); background: var(--brown); }
 .hero-photo { object-fit: cover; object-position: center 51%; }
@@ -263,12 +263,17 @@ img { display: block; }
   .mobile-menu-panel a { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .mobile-menu-panel a:last-child { border: 0; }
   .brand-logo-header { width: 154px; height: 56px; }
-  .header-search { width: 36px; height: 36px; gap: 0; padding: 0; border: 0; background: transparent; }
-  .header-search svg { width: 20px; margin-inline: auto; }
-  .header-search input, .header-search button { display: none; }
+  .header-search { display: none; }
+  .mobile-search { position: relative; display: block; }
+  .mobile-search summary { display: grid; width: 36px; height: 36px; place-items: center; list-style: none; cursor: pointer; }
+  .mobile-search summary::-webkit-details-marker { display: none; }
+  .mobile-search summary svg { width: 20px; }
+  .mobile-search form { position: absolute; top: calc(100% + 15px); right: -46px; z-index: 5; width: min(88vw, 360px); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
+  .mobile-search input { min-width: 0; flex: 1; height: 40px; padding: 0 10px; border: 1px solid var(--border); background: var(--beige); color: var(--brown); font-size: 14px; }
+  .mobile-search button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; background: var(--brown); color: var(--white); cursor: pointer; }
+  .mobile-search button svg { width: 18px; }
   .header-contact { margin-left: auto; }
-  .header-contact .contact-icon { width: 32px; height: 32px; }
-  .header-contact span:last-child { display: none; }
+  .header-contact .contact-icon { width: 32px; height: 32px; text-decoration: none; }
   .desktop-nav { display: none; }
 }
 
@@ -285,11 +290,17 @@ img { display: block; }
 .brand-logo-header { width: 154px; height: 56px; }
 .footer-brand-logo { width: min(100%, 260px); }
 .brand-logo-admin { width: 148px; height: 56px; }
-  .header-search { width: 36px; height: 36px; gap: 0; padding: 0; border: 0; background: transparent; }
-  .header-search svg { width: 20px; margin-inline: auto; }
-  .header-search input, .header-search button { display: none; }
+  .header-search { display: none; }
+  .mobile-search { position: relative; display: block; }
+  .mobile-search summary { display: grid; width: 36px; height: 36px; place-items: center; list-style: none; cursor: pointer; }
+  .mobile-search summary::-webkit-details-marker { display: none; }
+  .mobile-search summary svg { width: 20px; }
+  .mobile-search form { position: absolute; top: calc(100% + 15px); right: -46px; z-index: 5; width: min(88vw, 360px); display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); background: var(--white); box-shadow: 0 18px 35px rgba(24,69,96,.12); }
+  .mobile-search input { min-width: 0; flex: 1; height: 40px; padding: 0 10px; border: 1px solid var(--border); background: var(--beige); color: var(--brown); font-size: 14px; }
+  .mobile-search button { display: grid; width: 40px; height: 40px; place-items: center; border: 0; background: var(--brown); color: var(--white); cursor: pointer; }
+  .mobile-search button svg { width: 18px; }
   .header-contact { margin-left: auto; }
-  .header-contact .contact-icon { width: 32px; height: 32px; }
+  .header-contact .contact-icon { width: 32px; height: 32px; text-decoration: none; }
   .header-contact span:last-child { display: none; }
   .desktop-nav { display: none; }
   .hero-section { min-height: 580px; height: calc(100svh - 66px); max-height: 720px; }
