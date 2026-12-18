@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search, Menu, Phone, ArrowUpRight } from 'lucide-react'
+import { Search, Menu, Phone } from 'lucide-react'
 import type { Category } from '@/lib/catalog'
 import { BrandLogo } from '@/components/storefront/brand-logo'
 
@@ -10,10 +10,6 @@ export function SiteHeader({ categories, phone }: SiteHeaderProps) {
 
   return (
     <>
-      <div className="announcement-bar">
-        <p>Không gian đẹp bắt đầu từ lựa chọn đúng</p>
-        <Link href="/lien-he">Tư vấn cùng chuyên gia <ArrowUpRight aria-hidden="true" /></Link>
-      </div>
       <header className="site-header">
         <div className="header-main shell">
           <details className="mobile-menu">
