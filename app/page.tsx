@@ -2,7 +2,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronRight, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { publicImageUrl, type Category, type Product } from '@/lib/catalog'
+import { brandLogoUrl, publicImageUrl, type Category, type Product } from '@/lib/catalog'
+import { BrandIdentity } from '@/components/storefront/brand-identity'
 import { ProductCard } from '@/components/storefront/product-card'
 import { SiteHeader } from '@/components/storefront/site-header'
 import { BrandLogo } from '@/components/storefront/brand-logo'
@@ -22,7 +23,7 @@ export default async function HomePage() {
     supabase.from('home_sections').select('section_key,title,description,sort_order,is_active').eq('is_active', true).order('sort_order'),
     supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').is('parent_id', null).eq('is_published', true).order('sort_order').limit(8),
     supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').eq('is_published', true).eq('is_featured', true).order('created_at', { ascending: false }).limit(4),
-    supabase.from('brands').select('id,name,slug,logo_path').eq('is_published', true).order('name').limit(8),
+    supabase.from('brands').select('id,name,slug,logo_path,website').eq('is_published', true).order('name').limit(8),
     supabase.from('posts').select('title,slug,excerpt,cover_path,published_at').eq('status', 'published').or(`published_at.is.null,published_at.lte.${now}`).order('published_at', { ascending: false }).limit(3),
     supabase.from('projects').select('title,slug,location,cover_path').eq('status', 'published').order('completed_at', { ascending: false }).limit(3),
     supabase.from('site_settings').select('setting_key,setting_value').in('setting_key', ['contact']),
@@ -88,7 +89,7 @@ export default async function HomePage() {
           <div className="editorial-image"><Image src="/phu-chau-hero.png" alt="Chi tiết bề mặt đá và ánh sáng trong không gian phòng tắm" fill sizes="(max-width: 768px) 100vw, 50vw" /><span>01 — KHÔNG GIAN SỐNG</span></div>
         </section>
 
-        {enabled('brands') && brands.length > 0 && <section className="brand-section"><div className="shell"><div className="section-heading"><div><p className="eyebrow">ĐỐI TÁC THƯƠNG HIỆU</p><h2>{getSection('brands', 'Những thương hiệu được tin chọn', 'Khám phá thương hiệu đang có trong danh mục.').title}</h2></div><Link className="section-link" href="/thuong-hieu">Tất cả thương hiệu <ArrowRight aria-hidden="true" /></Link></div><div className="brand-list">{brands.map((brand) => <Link href={`/thuong-hieu/${brand.slug}`} key={brand.id}>{brand.logo_path ? <Image src={publicImageUrl(supabase, brand.logo_path)!} alt={brand.name} width={150} height={54} unoptimized /> : <span>{brand.name}</span>}<ChevronRight aria-hidden="true" /></Link>)}</div></div></section>}
+        {enabled('brands') && brands.length > 0 && <section className="brand-section"><div className="shell"><div className="section-heading"><div><p className="eyebrow">ĐỐI TÁC THƯƠNG HIỆU</p><h2>{getSection('brands', 'Những thương hiệu được tin chọn', 'Khám phá thương hiệu đang có trong danh mục.').title}</h2></div><Link className="section-link" href="/thuong-hieu">Tất cả thương hiệu <ArrowRight aria-hidden="true" /></Link></div><div className="brand-list">{brands.map((brand) => <Link href={`/thuong-hieu/${brand.slug}`} key={brand.id}><BrandIdentity name={brand.name} logoUrl={brandLogoUrl(supabase, brand.logo_path, brand.website)} /><ChevronRight aria-hidden="true" /></Link>)}</div></div></section>}
 
         {enabled('projects') && projects.length > 0 && <section className="section shell projects-section"><div className="section-heading"><div><p className="eyebrow">DẤU ẤN KHÔNG GIAN</p><h2>{getSection('projects', 'Từ ý tưởng đến tổ ấm', 'Một vài công trình được chia sẻ bởi Phú Châu Home.').title}</h2></div><Link className="section-link" href="/du-an">Xem công trình <ArrowRight aria-hidden="true" /></Link></div><div className="story-grid">{projects.map((project, index) => <Link href={`/du-an/${project.slug}`} key={project.slug} className="story-card">{project.cover_path ? <Image src={publicImageUrl(supabase, project.cover_path)!} alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" unoptimized /> : <Image src="/phu-chau-hero.png" alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" />}<span className="story-shade" /><span className="story-copy"><small>{project.location || `KHÔNG GIAN 0${index + 1}`}</small><strong>{project.title}</strong><span>Khám phá <ArrowUpRight aria-hidden="true" /></span></span></Link>)}</div></section>}
 

@@ -29,3 +29,17 @@ export function publicImageUrl(client: SupabaseClient, path?: string | null) {
   if (/^https:\/\//i.test(path)) return path
   return client.storage.from('phu-chau-media').getPublicUrl(path).data.publicUrl
 }
+
+export function brandLogoUrl(client: SupabaseClient, logoPath?: string | null, website?: string | null) {
+  const savedLogo = publicImageUrl(client, logoPath)
+  if (savedLogo) return savedLogo
+  if (!website) return null
+
+  try {
+    const brandSite = new URL(website)
+    if (!['http:', 'https:'].includes(brandSite.protocol)) return null
+    return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(brandSite.origin)}&sz=128`
+  } catch {
+    return null
+  }
+}
