@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Search, Menu, Phone, ArrowUpRight } from 'lucide-react'
 import type { Category } from '@/lib/catalog'
+import { BrandLogo } from '@/components/storefront/brand-logo'
 
 type SiteHeaderProps = { categories: Category[]; phone?: string | null }
 
@@ -29,8 +30,7 @@ export function SiteHeader({ categories, phone }: SiteHeaderProps) {
             </nav>
           </details>
           <Link className="brand-mark" href="/" aria-label="Phú Châu Home - Trang chủ">
-            <span className="brand-symbol" aria-hidden="true">P</span>
-            <span className="brand-wordmark"><strong>PHÚ CHÂU</strong><small>H O M E</small></span>
+            <BrandLogo className="brand-logo-header" alt="" />
           </Link>
           <form className="header-search" action="/san-pham" role="search">
             <label className="sr-only" htmlFor="site-search">Tìm sản phẩm</label>

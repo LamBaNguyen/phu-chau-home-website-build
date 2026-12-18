@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { publicImageUrl, type Category, type Product } from '@/lib/catalog'
 import { ProductCard } from '@/components/storefront/product-card'
 import { SiteHeader } from '@/components/storefront/site-header'
+import { BrandLogo } from '@/components/storefront/brand-logo'
 import { SiteFooter } from '@/components/storefront/site-footer'
 import { InquiryForm } from '@/components/storefront/inquiry-form'
 
@@ -51,7 +52,7 @@ export default async function HomePage() {
           <Image className="hero-photo" src="/phu-chau-hero.png" alt="Phòng tắm hiện đại với bồn tắm độc lập và bề mặt đá tự nhiên" fill priority sizes="100vw" />
           <div className="hero-shade" />
           <div className="shell hero-content">
-            <p className="eyebrow eyebrow-light"><span /> PHÚ CHÂU HOME · CHÂU CHỌN CHẤT</p>
+            <p className="eyebrow eyebrow-light"><span /> PHÚ CHÂU HOME · CHỌN CHẤT LƯỢNG</p>
             <h1>{hero.title.split('\n').map((line, index) => <span key={line}>{line}{index === 0 && <br />}</span>)}</h1>
             <p className="hero-description">{hero.description}</p>
             <div className="hero-actions"><Link href="/san-pham" className="button button-light">Khám phá sản phẩm <ArrowUpRight aria-hidden="true" /></Link><Link href="/lien-he" className="text-link text-link-light">Tư vấn không gian <ArrowRight aria-hidden="true" /></Link></div>
@@ -79,7 +80,7 @@ export default async function HomePage() {
         {enabled('featured') && <section className="section featured-section"><div className="shell">
           <div className="section-heading"><div><p className="eyebrow">CHỌN LỌC BỞI PHÚ CHÂU</p><h2>{getSection('featured', 'Tuyển chọn nổi bật', 'Những lựa chọn được đội ngũ tuyển chọn cho không gian sống hiện đại.').title}</h2></div><Link className="section-link" href="/san-pham">Khám phá sản phẩm <ArrowRight aria-hidden="true" /></Link></div>
           <p className="section-intro">{getSection('featured', '', 'Những lựa chọn được đội ngũ tuyển chọn cho không gian sống hiện đại.').description}</p>
-          {products.length > 0 ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="empty-featured"><span className="empty-mark">P</span><div><strong>Bộ sưu tập đang được tuyển chọn</strong><p>Sản phẩm sẽ xuất hiện tại đây khi được cập nhật trong danh mục.</p></div><Link href="/san-pham">Xem toàn bộ danh mục <ArrowRight aria-hidden="true" /></Link></div>}
+          {products.length > 0 ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="empty-featured"><BrandLogo className="empty-mark" alt="" /><div><strong>Bộ sưu tập đang được tuyển chọn</strong><p>Sản phẩm sẽ xuất hiện tại đây khi được cập nhật trong danh mục.</p></div><Link href="/san-pham">Xem toàn bộ danh mục <ArrowRight aria-hidden="true" /></Link></div>}
         </div></section>}
 
         <section className="editorial-section shell">
