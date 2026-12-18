@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowUpRight, Check } from 'lucide-react'
@@ -9,6 +8,7 @@ import { SiteHeader } from '@/components/storefront/site-header'
 import { SiteFooter } from '@/components/storefront/site-footer'
 import { InquiryForm } from '@/components/storefront/inquiry-form'
 import { ProductCard } from '@/components/storefront/product-card'
+import { ProductGallery } from '@/components/storefront/product-gallery'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -35,7 +35,11 @@ export default async function ProductDetailPage({ params }: Props) {
     supabase.from('product_attribute_values').select('value,product_attributes(name,unit,value_type)').eq('product_id', product.id),
     supabase.from('product_categories').select('category_id').eq('product_id', product.id),
   ])
-  const images = [product.main_image_path, ...(galleryRows ?? []).map((image) => image.file_path)].filter((path, index, values): path is string => Boolean(path) && values.indexOf(path) === index)
+  const imagePaths = [product.main_image_path, ...(galleryRows ?? []).map((image) => image.file_path)].filter((path): path is string => Boolean(path))
+  const images = [...new Set(imagePaths)].map((path) => ({
+    src: publicImageUrl(supabase, path) ?? '',
+    alt: galleryRows?.find((image) => image.file_path === path)?.alt_text || product.name,
+  })).filter((image) => image.src)
   const categoryIds = (categoryRows ?? []).map((row) => row.category_id)
   const [{ data: productCategories }, { data: relatedRows }] = await Promise.all([
     categoryIds.length ? supabase.from('categories').select('id,name,slug').in('id', categoryIds).eq('is_published', true) : Promise.resolve({ data: [] }),
@@ -53,7 +57,7 @@ export default async function ProductDetailPage({ params }: Props) {
   return <><SiteHeader categories={categoriesResult.data ?? []} phone={contact.phone} /><main className="product-detail shell">
     <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><Link href="/san-pham">Sản phẩm</Link><span>/</span><span>{product.name}</span></div>
     <div className="product-detail-layout">
-      <div className="product-gallery">{images.length ? images.map((path, index) => <div className={`product-gallery-image product-gallery-image-${index}`} key={path}><Image src={publicImageUrl(supabase, path)!} alt={galleryRows?.find((image) => image.file_path === path)?.alt_text || product.name} fill sizes="(max-width: 760px) 100vw, 55vw" unoptimized /></div>) : <div className="product-gallery-empty"><span>PHÚ CHÂU HOME</span></div>}</div>
+      <ProductGallery images={images} productName={product.name} />
       <section className="product-detail-copy"><Link className="back-link" href="/san-pham"><ArrowLeft aria-hidden="true" /> Quay lại danh mục</Link>
         {brand?.name && <Link className="product-detail-brand" href={`/thuong-hieu/${brand.slug}`}>{brand.name}</Link>}
         <p className="eyebrow">SẢN PHẨM PHÚ CHÂU HOME</p><h1>{product.name}</h1>
