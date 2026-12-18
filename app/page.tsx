@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronRight, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { brandLogoUrl, publicImageUrl, type Category, type Product } from '@/lib/catalog'
+import { brandLogoUrl, publicImageUrl, siteAssetUrl, type Category, type Product } from '@/lib/catalog'
 import { BrandIdentity } from '@/components/storefront/brand-identity'
 import { ProductCard } from '@/components/storefront/product-card'
 import { SiteHeader } from '@/components/storefront/site-header'
@@ -44,13 +44,14 @@ export default async function HomePage() {
   const projects = (projectResult.data ?? []) as HomeProject[]
   const contact = (settingResult.data?.[0]?.setting_value ?? {}) as { phone?: string; zalo?: string }
   const hero: { title: string; description: string } = getSection('hero', 'Nhà đẹp bắt đầu từ\nnhững lựa chọn có chất', 'Thiết bị vệ sinh, nhà bếp và nội thất được tuyển chọn cho một cuộc sống hài hòa hơn.')
+  const heroImage = siteAssetUrl('phu-chau-hero.png')
 
   return (
     <>
       <SiteHeader categories={categories} phone={contact.phone} />
       <main>
         {enabled('hero') && <section className="hero-section">
-          <Image className="hero-photo" src="/phu-chau-hero.png" alt="Phòng tắm hiện đại với bồn tắm độc lập và bề mặt đá tự nhiên" fill priority sizes="100vw" />
+          <Image className="hero-photo" src={heroImage} alt="Phòng tắm hiện đại với bồn tắm độc lập và bề mặt đá tự nhiên" fill priority sizes="100vw" />
           <div className="hero-shade" />
           <div className="shell hero-content">
             <p className="eyebrow eyebrow-light"><span /> PHÚ CHÂU HOME · CHÂU CHỌN CHẤT</p>
@@ -70,7 +71,7 @@ export default async function HomePage() {
           <div className="section-heading"><div><p className="eyebrow">BỘ SƯU TẬP KHÔNG GIAN</p><h2>{getSection('categories', 'Khám phá theo không gian', 'Tìm cảm hứng cho từng góc nhỏ trong ngôi nhà.').title}</h2></div><Link className="section-link" href="/san-pham">Xem tất cả danh mục <ArrowRight aria-hidden="true" /></Link></div>
           <p className="section-intro">{getSection('categories', '', 'Tìm cảm hứng cho từng góc nhỏ trong ngôi nhà.').description}</p>
           {categories.length > 0 ? <div className="category-grid">{categories.map((category, index) => {
-            const image = publicImageUrl(supabase, category.image_path) || '/phu-chau-hero.png'
+            const image = publicImageUrl(supabase, category.image_path) || heroImage
             return <Link className={`category-card category-card-${index + 1}`} href={`/danh-muc/${category.slug}`} key={category.id}>
               <Image src={image} alt={category.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" unoptimized />
               <span className="category-card-shade" /><span className="category-card-content"><small>0{index + 1}</small><strong>{category.name}</strong><span>Khám phá <ArrowUpRight aria-hidden="true" /></span></span>
@@ -86,12 +87,12 @@ export default async function HomePage() {
 
         <section className="editorial-section shell">
           <div className="editorial-copy"><p className="eyebrow">A HOME THAT FEELS LIKE YOU</p><h2>Mỗi căn nhà<br />có một câu chuyện.</h2><p>Chúng tôi tin những lựa chọn tốt bắt đầu bằng sự lắng nghe. Từ cảm hứng ban đầu đến từng chi tiết hoàn thiện, Phú Châu Home đồng hành để tạo nên một không gian mang dấu ấn riêng của bạn.</p><Link className="button button-dark" href="/gioi-thieu">Về Phú Châu Home <ArrowUpRight aria-hidden="true" /></Link></div>
-          <div className="editorial-image"><Image src="/phu-chau-hero.png" alt="Chi tiết bề mặt đá và ánh sáng trong không gian phòng tắm" fill sizes="(max-width: 768px) 100vw, 50vw" /><span>01 — KHÔNG GIAN SỐNG</span></div>
+          <div className="editorial-image"><Image src={heroImage} alt="Chi tiết bề mặt đá và ánh sáng trong không gian phòng tắm" fill sizes="(max-width: 768px) 100vw, 50vw" /><span>01 — KHÔNG GIAN SỐNG</span></div>
         </section>
 
         {enabled('brands') && brands.length > 0 && <section className="brand-section"><div className="shell"><div className="section-heading"><div><p className="eyebrow">ĐỐI TÁC THƯƠNG HIỆU</p><h2>{getSection('brands', 'Những thương hiệu được tin chọn', 'Khám phá thương hiệu đang có trong danh mục.').title}</h2></div><Link className="section-link" href="/thuong-hieu">Tất cả thương hiệu <ArrowRight aria-hidden="true" /></Link></div><div className="brand-list">{brands.map((brand) => <Link href={`/thuong-hieu/${brand.slug}`} key={brand.id}><BrandIdentity name={brand.name} logoUrl={brandLogoUrl(supabase, brand.logo_path, brand.website)} /><ChevronRight aria-hidden="true" /></Link>)}</div></div></section>}
 
-        {enabled('projects') && projects.length > 0 && <section className="section shell projects-section"><div className="section-heading"><div><p className="eyebrow">DẤU ẤN KHÔNG GIAN</p><h2>{getSection('projects', 'Từ ý tưởng đến tổ ấm', 'Một vài công trình được chia sẻ bởi Phú Châu Home.').title}</h2></div><Link className="section-link" href="/du-an">Xem công trình <ArrowRight aria-hidden="true" /></Link></div><div className="story-grid">{projects.map((project, index) => <Link href={`/du-an/${project.slug}`} key={project.slug} className="story-card">{project.cover_path ? <Image src={publicImageUrl(supabase, project.cover_path)!} alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" unoptimized /> : <Image src="/phu-chau-hero.png" alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" />}<span className="story-shade" /><span className="story-copy"><small>{project.location || `KHÔNG GIAN 0${index + 1}`}</small><strong>{project.title}</strong><span>Khám phá <ArrowUpRight aria-hidden="true" /></span></span></Link>)}</div></section>}
+        {enabled('projects') && projects.length > 0 && <section className="section shell projects-section"><div className="section-heading"><div><p className="eyebrow">DẤU ẤN KHÔNG GIAN</p><h2>{getSection('projects', 'Từ ý tưởng đến tổ ấm', 'Một vài công trình được chia sẻ bởi Phú Châu Home.').title}</h2></div><Link className="section-link" href="/du-an">Xem công trình <ArrowRight aria-hidden="true" /></Link></div><div className="story-grid">{projects.map((project, index) => <Link href={`/du-an/${project.slug}`} key={project.slug} className="story-card">{project.cover_path ? <Image src={publicImageUrl(supabase, project.cover_path)!} alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" unoptimized /> : <Image src={heroImage} alt={project.title} fill sizes="(max-width: 640px) 100vw, 33vw" />}<span className="story-shade" /><span className="story-copy"><small>{project.location || `KHÔNG GIAN 0${index + 1}`}</small><strong>{project.title}</strong><span>Khám phá <ArrowUpRight aria-hidden="true" /></span></span></Link>)}</div></section>}
 
         {enabled('journal') && posts.length > 0 && <section className="section journal-section"><div className="shell"><div className="section-heading"><div><p className="eyebrow">GÓC CẢM HỨNG</p><h2>{getSection('journal', 'Ý tưởng cho ngôi nhà', 'Kiến thức và gợi ý được chia sẻ từ Phú Châu Home.').title}</h2></div><Link className="section-link" href="/cam-hung">Đọc thêm <ArrowRight aria-hidden="true" /></Link></div><div className="article-grid">{posts.map((post) => <Link href={`/cam-hung/${post.slug}`} key={post.slug} className="article-card">{post.cover_path ? <Image src={publicImageUrl(supabase, post.cover_path)!} alt={post.title} width={600} height={400} unoptimized /> : <div className="article-image-empty"><Sparkles aria-hidden="true" /></div>}<div><small>{post.published_at ? new Date(post.published_at).toLocaleDateString('vi-VN') : 'PHÚ CHÂU HOME'}</small><h3>{post.title}</h3><p>{post.excerpt}</p><span>Đọc bài viết <ArrowRight aria-hidden="true" /></span></div></Link>)}</div></div></section>}
 

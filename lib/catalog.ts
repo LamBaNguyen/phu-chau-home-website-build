@@ -1,5 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+export type SiteAssetName =
+  | 'phu-chau-hero.png'
+  | 'phu-chau-logo-clean.png'
+  | 'phu-chau-logo-footer.png'
+  | 'icon-light-32x32.png'
+  | 'icon-dark-32x32.png'
+  | 'apple-icon.png'
+
+export function siteAssetUrl(fileName: SiteAssetName) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!supabaseUrl) throw new Error('NEXT_PUBLIC_SUPABASE_URL is required to load site images.')
+
+  return new URL(`/storage/v1/object/public/phu-chau-media/site-assets/${encodeURIComponent(fileName)}`, supabaseUrl).toString()
+}
+
 export type Category = {
   id: string
   parent_id: string | null

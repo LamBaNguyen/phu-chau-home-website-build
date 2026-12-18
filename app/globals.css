@@ -472,7 +472,7 @@ img { display: block; }
 .rich-editor-content p.is-editor-empty:first-child::before { float: left; height: 0; color: var(--admin-muted); content: attr(data-placeholder); pointer-events: none; }
 .rich-editor-loading { min-height: 70px; padding: 15px; border: 1px solid var(--admin-pale); color: var(--admin-muted); }
 .admin-login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(380px, .9fr); background: var(--admin-bg); color: var(--admin-ink); }
-.admin-login-photo { position: relative; display: flex; align-items: flex-end; min-height: 590px; padding: 48px; background: linear-gradient(0deg, rgb(24 69 96 / 82%), rgb(24 69 96 / 10%)), url('/phu-chau-hero.png') center / cover; color: var(--admin-bg); }
+.admin-login-photo { position: relative; display: flex; align-items: flex-end; min-height: 590px; padding: 48px; background-position: center; background-size: cover; color: var(--admin-bg); }
 .admin-login-photo > div { max-width: 440px; }
 .admin-login-photo .brand-logo-login { background: var(--white); }
 .admin-login-photo p { color: var(--admin-pale); font-size: 11px; letter-spacing: .18em; }
