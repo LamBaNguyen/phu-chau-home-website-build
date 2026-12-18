@@ -71,10 +71,10 @@ img { display: block; }
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--white); border-bottom: 1px solid var(--border); }
 .header-main { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
 .brand-mark { display: inline-flex; align-items: center; flex: 0 0 auto; }
-.brand-logo { display: block; flex: 0 0 auto; overflow: hidden; }
-.brand-logo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.brand-logo { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; overflow: visible; }
+.brand-logo img { display: block; width: 100%; height: auto; object-fit: contain; object-position: left center; }
+.brand-logo-tagline { color: var(--primary); font-size: 9px; font-weight: 600; letter-spacing: .14em; line-height: 1.2; white-space: nowrap; }
 .brand-logo-header { width: 210px; height: 76px; }
-.brand-logo-footer { width: 174px; height: 68px; }
 .brand-logo-admin { width: 172px; height: 64px; border-radius: 2px; }
 .brand-logo-admin-gate { width: 158px; height: 58px; }
 .brand-logo-login { width: 196px; height: 74px; margin-bottom: 24px; border-radius: 2px; }
@@ -226,8 +226,9 @@ img { display: block; }
 .form-privacy { margin: -2px 0 0; color: var(--gray); font-size: 9px; }
 .site-footer { padding-top: 55px; background: var(--brown); color: var(--white); }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 45px; padding-bottom: 45px; }
-
-.footer-brand > p { margin: 16px 0 4px; color: var(--champagne); font-size: 9px; letter-spacing: .14em; }
+.footer-logo-link { display: inline-flex; max-width: 100%; align-items: center; }
+.footer-brand-logo { display: block; width: min(100%, 260px); height: auto; object-fit: contain; object-position: left center; }
+.footer-brand > p { margin: 13px 0 4px; color: var(--champagne); font-size: 10px; font-weight: 600; letter-spacing: .16em; }
 .footer-brand > span { color: rgba(255,255,255,.6); font-size: 10px; }
 .footer-grid > div:not(:first-child) { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; }
 .footer-grid h2 { margin: 0 0 5px; color: var(--white); font-size: 11px; font-weight: 600; }
@@ -260,7 +261,7 @@ img { display: block; }
   .mobile-menu-panel a { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
   .mobile-menu-panel a:last-child { border: 0; }
   .brand-logo-header { width: 142px; height: 54px; }
-  .brand-logo-footer { width: 156px; height: 62px; }
+  .footer-brand-logo { width: min(100%, 230px); }
   .brand-logo-admin { width: 148px; height: 56px; }
   .header-search { width: 36px; height: 36px; gap: 0; padding: 0; border: 0; background: transparent; }
   .header-search svg { width: 20px; margin-inline: auto; }

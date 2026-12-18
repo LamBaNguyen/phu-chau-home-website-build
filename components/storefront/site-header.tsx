@@ -40,7 +40,7 @@ export function SiteHeader({ categories, phone }: SiteHeaderProps) {
           </form>
           <div className="header-contact">
             <span className="contact-icon"><Phone aria-hidden="true" /></span>
-            <span><small>Hotline tư vấn</small>{phone ? <a href={`tel:${phone}`}>{phone}</a> : <Link href="/lien-he">Liên hệ tư vấn</Link>}</span>
+            <span><small>Hotline tư vấn</small>{phone ? <a href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a> : <Link href="/lien-he">Liên hệ tư vấn</Link>}</span>
           </div>
         </div>
         <nav className="desktop-nav shell" aria-label="Điều hướng chính">

@@ -7,14 +7,14 @@ const beVietnamPro = Be_Vietnam_Pro({ weight: ['400', '500', '600', '700'], subs
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://phuchauhome.vn'),
-  title: { default: 'Phú Châu Home | Chọn chất lượng', template: '%s | Phú Châu Home' },
+  title: { default: 'Phú Châu Home | Châu chọn chất', template: '%s | Phú Châu Home' },
   description: 'Thiết bị vệ sinh, thiết bị nhà bếp và nội thất được tuyển chọn cho không gian sống tinh tế. Liên hệ Phú Châu Home để được tư vấn.',
   applicationName: 'Phú Châu Home',
   openGraph: {
     type: 'website',
     locale: 'vi_VN',
     siteName: 'Phú Châu Home',
-    title: 'Phú Châu Home | Chọn chất lượng',
+    title: 'Phú Châu Home | Châu chọn chất',
     description: 'Lựa chọn tinh tế cho không gian sống bền lâu.',
     images: ['/phu-chau-hero.png'],
   },
