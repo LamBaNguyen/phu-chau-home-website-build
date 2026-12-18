@@ -1,7 +1,12 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { MessageCircle, PhoneCall } from 'lucide-react'
 
 export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: string | null }) {
+  const phoneDigits = phone?.replace(/\D/g, '') ?? ''
+  const zaloPhone = phoneDigits.startsWith('84') ? `0${phoneDigits.slice(2)}` : phoneDigits
+  const zaloHref = zalo?.trim() || (zaloPhone ? `https://zalo.me/${zaloPhone}` : null)
+
   return (
     <footer className="site-footer">
       <div className="shell footer-grid">
@@ -14,9 +19,13 @@ export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: stri
         </div>
         <div><h2>Khám phá</h2><Link href="/san-pham">Sản phẩm</Link><Link href="/thuong-hieu">Thương hiệu</Link><Link href="/bo-suu-tap">Bộ sưu tập</Link><Link href="/cam-hung">Cảm hứng sống</Link><Link href="/du-an">Công trình</Link><Link href="/gioi-thieu">Về chúng tôi</Link></div>
         <div><h2>Hỗ trợ</h2><Link href="/chinh-sach/bao-hanh">Chính sách bảo hành</Link><Link href="/chinh-sach/doi-tra">Chính sách đổi trả</Link><Link href="/chinh-sach/van-chuyen">Chính sách vận chuyển</Link><Link href="/cau-hoi-thuong-gap">Câu hỏi thường gặp</Link></div>
-        <div><h2>Kết nối</h2><Link href="/lien-he">Liên hệ</Link>{phone && <a href={`tel:${phone.replace(/\s+/g, '')}`}>Hotline {phone}</a>}{zalo && <a href={zalo} target="_blank" rel="noreferrer">Tư vấn qua Zalo</a>}<Link href="/showroom">Hệ thống showroom</Link></div>
+        <div><h2>Kết nối</h2><Link href="/lien-he">Liên hệ</Link>{phone && <a href={`tel:${phone.replace(/\s+/g, '')}`}>Hotline {phone}</a>}{zaloHref && <a href={zaloHref} target="_blank" rel="noopener noreferrer">Tư vấn qua Zalo</a>}<Link href="/showroom">Hệ thống showroom</Link></div>
       </div>
       <div className="shell footer-bottom"><span>© {new Date().getFullYear()} Phú Châu Home</span><span>CHÂU CHỌN CHẤT</span></div>
+      {(phone || zaloHref) && <nav className="quick-contact" aria-label="Liên hệ nhanh">
+        {phone && <a className="quick-contact-link quick-contact-phone" href={`tel:${phone.replace(/\s+/g, '')}`}><PhoneCall aria-hidden="true" /><span>Gọi điện</span></a>}
+        {zaloHref && <a className="quick-contact-link quick-contact-zalo" href={zaloHref} target="_blank" rel="noopener noreferrer" aria-label="Mở Zalo để gọi hoặc nhắn tin"><MessageCircle aria-hidden="true" /><span>Zalo</span></a>}
+      </nav>}
     </footer>
   )
 }

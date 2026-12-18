@@ -225,6 +225,13 @@ img { display: block; }
 .form-error { color: var(--brown); }
 .form-privacy { margin: -2px 0 0; color: var(--gray); font-size: 9px; }
 .site-footer { padding-top: 55px; background: var(--brown); color: var(--white); }
+.quick-contact { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: flex; gap: 10px; }
+.quick-contact-link { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(24,69,96,.2); font-size: 12px; font-weight: 600; transition: transform .18s ease, filter .18s ease; }
+.quick-contact-link:hover { transform: translateY(-2px); filter: brightness(.96); }
+.quick-contact-link:focus-visible { outline: 3px solid var(--champagne); outline-offset: 3px; }
+.quick-contact-link svg { width: 17px; height: 17px; }
+.quick-contact-phone { background: var(--white); color: var(--primary); }
+.quick-contact-zalo { background: var(--primary); color: var(--primary-foreground); }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 45px; padding-bottom: 45px; }
 .footer-logo-link { display: inline-flex; max-width: 100%; align-items: center; }
 .footer-brand-logo { display: block; width: min(100%, 260px); height: auto; object-fit: contain; object-position: left center; }
