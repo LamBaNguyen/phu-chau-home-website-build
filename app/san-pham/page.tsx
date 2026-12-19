@@ -114,8 +114,8 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   }
 
   return <><SiteHeader categories={roots} phone={contact.phone} /><main className="catalog-page shell">
-    <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><span>{activeCategory?.name || 'Sản phẩm'}</span></div>
-    <div className="catalog-heading"><div><p className="eyebrow">DANH MỤC PHÚ CHÂU HOME</p><h1>{activeCategory?.name || 'Sản phẩm'}</h1><p>Khám phá danh mục được cập nhật trực tiếp từ Phú Châu Home.</p></div><span className="catalog-count">{total} sản phẩm</span></div>
+    <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><span>{activeCategory?.name || 'Tất cả sản phẩm'}</span></div>
+    <div className="catalog-heading"><div><p className="eyebrow">DANH MỤC PHÚ CHÂU HOME</p><h1>{activeCategory?.name || 'Tất cả sản phẩm'}</h1><p>Khám phá danh mục được cập nhật trực tiếp từ Phú Châu Home.</p></div><span className="catalog-count">{total} sản phẩm</span></div>
     <nav className="catalog-filters" aria-label="Lọc theo danh mục"><Link className={!activeCategory ? 'active' : ''} href="/san-pham">Tất cả</Link>{roots.map((item) => <Link className={activeCategory?.id === item.id ? 'active' : ''} key={item.id} href={`/danh-muc/${item.slug}`}>{item.name}</Link>)}</nav>
     <form className="catalog-filter-form" action={filterPath} method="get">
       {query && <input type="hidden" name="q" value={query} />}
