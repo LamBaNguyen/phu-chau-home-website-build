@@ -30,10 +30,12 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   ])
   const categories = (categoryResult.data ?? []) as Category[]
   const roots = categories.filter((item) => !item.parent_id)
+  const allTypeCategories = roots.flatMap((root) => categories.filter((item) => item.parent_id === root.id))
   const attributes = attributeResult.data ?? []
   const activeCategory = categories.find((item) => item.slug === param('category'))
   const typeCategories = activeCategory ? categories.filter((item) => item.parent_id === activeCategory.id) : []
-  const activeType = typeCategories.find((item) => item.slug === param('type'))
+  const typeOptions = activeCategory ? typeCategories : allTypeCategories
+  const activeType = typeOptions.find((item) => item.slug === param('type'))
   const getCategoryTreeIds = (parentId: string) => {
     const ids = [parentId]
     let parents = [parentId]
@@ -120,7 +122,10 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     <form className="catalog-filter-form" action={filterPath} method="get">
       {query && <input type="hidden" name="q" value={query} />}
       <label>Thương hiệu<select name="brand" defaultValue={param('brand')}><option value="">Tất cả thương hiệu</option>{(brandResult.data ?? []).map((brand) => <option value={brand.slug} key={brand.id}>{brand.name}</option>)}</select></label>
-      {typeCategories.length > 0 && <label>Loại sản phẩm<select name="type" defaultValue={activeType?.slug ?? ''}><option value="">Tất cả loại</option>{typeCategories.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>)}</select></label>}
+      <label>Loại sản phẩm<select name="type" defaultValue={activeType?.slug ?? ''}><option value="">Tất cả loại</option>{activeCategory ? typeCategories.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>) : roots.map((root) => {
+        const options = allTypeCategories.filter((typeCategory) => typeCategory.parent_id === root.id)
+        return options.length ? <optgroup label={root.name} key={root.id}>{options.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>)}</optgroup> : null
+      })}</select></label>
       <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="recent">Mới nhất</option><option value="name">Tên A–Z</option><option value="price">Giá thấp đến cao</option></select></label>
       <label className="catalog-new-filter"><input type="checkbox" name="new" value="1" defaultChecked={param('new') === '1'} /> Hàng mới về</label>
       {attributes.length > 0 && <details className="catalog-attribute-filter"><summary>Lọc theo thông số kỹ thuật</summary><div>{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}{attribute.unit ? ` (${attribute.unit})` : ''}<input type="text" name={`attr_${attribute.id}`} maxLength={80} defaultValue={param(`attr_${attribute.id}`)} placeholder="Nhập giá trị chính xác" /></label>)}</div></details>}
