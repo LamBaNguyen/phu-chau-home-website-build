@@ -37,6 +37,7 @@
   --card: #fff;
   --card-foreground: #1c5277;
   --primary: #256b98;
+  --shopee-brand: #EE4D2D;
   --primary-foreground: #fff;
   --secondary: #f1f7fa;
   --secondary-foreground: #1c5277;
@@ -233,7 +234,7 @@ img { display: block; }
 .quick-contact-link svg { width: 17px; height: 17px; }
 .quick-contact-phone { grid-area: phone; background: var(--white); color: var(--primary); }
 .quick-contact-zalo { grid-area: zalo; background: var(--primary); color: var(--primary-foreground); }
-.quick-contact-shopee { grid-area: shopee; background: var(--white); color: var(--primary); padding: 0 7px; gap: 5px; }
+.quick-contact-shopee { grid-area: shopee; background: var(--white); color: var(--shopee-brand); padding: 0 7px; gap: 5px; }
 .quick-contact-shopee-icon { width: 18px; height: 18px; }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 45px; padding-bottom: 45px; }
 .footer-logo-link { display: inline-flex; max-width: 100%; align-items: center; }
