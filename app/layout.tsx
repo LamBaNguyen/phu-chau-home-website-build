@@ -20,10 +20,7 @@ export const metadata: Metadata = {
     images: [siteAssetUrl('phu-chau-hero.png')],
   },
   icons: {
-    icon: [
-      { url: siteAssetUrl('icon-light-32x32.png'), sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: light)' },
-      { url: siteAssetUrl('icon-dark-32x32.png'), sizes: '32x32', type: 'image/png', media: '(prefers-color-scheme: dark)' },
-    ],
+    icon: [{ url: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
     apple: siteAssetUrl('apple-icon.png'),
   },
 }
