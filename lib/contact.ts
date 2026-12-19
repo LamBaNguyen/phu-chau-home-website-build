@@ -1,3 +1,5 @@
+export const SHOPEE_URL = 'https://vn.shp.ee/XpoEZdFf'
+
 export function formatContactPhone(phone?: string | null) {
   if (!phone) return ''
   const digits = phone.replace(/\D/g, '')

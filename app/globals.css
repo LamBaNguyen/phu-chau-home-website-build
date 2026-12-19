@@ -37,6 +37,9 @@
   --card: #fff;
   --card-foreground: #1c5277;
   --primary: #256b98;
+  --shopee-brand: #EE4D2D;
+  --shopee-soft: #FFE9E1;
+  --shopee-text: #C8381C;
   --primary-foreground: #fff;
   --secondary: #f1f7fa;
   --secondary-foreground: #1c5277;
@@ -226,13 +229,15 @@ img { display: block; }
 .form-error { color: var(--brown); }
 .form-privacy { margin: -2px 0 0; color: var(--gray); font-size: 11px; }
 .site-footer { padding-top: 55px; background: var(--brown); color: var(--white); }
-.quick-contact { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: flex; gap: 10px; }
+.quick-contact { position: fixed; right: 20px; bottom: 20px; z-index: 90; display: grid; grid-template-columns: max-content max-content; grid-template-areas: ". shopee" "phone zalo"; justify-items: end; gap: 10px; }
 .quick-contact-link { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(24,69,96,.2); font-size: 14px; font-weight: 600; transition: transform .18s ease, filter .18s ease; }
 .quick-contact-link:hover { transform: translateY(-2px); filter: brightness(.96); }
 .quick-contact-link:focus-visible { outline: 3px solid var(--champagne); outline-offset: 3px; }
 .quick-contact-link svg { width: 17px; height: 17px; }
-.quick-contact-phone { background: var(--white); color: var(--primary); }
-.quick-contact-zalo { background: var(--primary); color: var(--primary-foreground); }
+.quick-contact-phone { grid-area: phone; background: var(--white); color: var(--primary); }
+.quick-contact-zalo { grid-area: zalo; background: var(--primary); color: var(--primary-foreground); }
+.quick-contact-shopee { grid-area: shopee; background: var(--shopee-soft); color: var(--shopee-text); padding: 0 7px; gap: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shopee-brand) 22%, transparent), 0 8px 24px rgba(24,69,96,.2); }
+.quick-contact-shopee-icon { width: 18px; height: 18px; }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 45px; padding-bottom: 45px; }
 .footer-logo-link { display: inline-flex; max-width: 100%; align-items: center; }
 .footer-brand-logo { display: block; width: min(100%, 300px); height: auto; object-fit: contain; object-position: left center; }

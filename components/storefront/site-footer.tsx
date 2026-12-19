@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { MessageCircle, PhoneCall } from 'lucide-react'
-import { formatContactPhone } from '@/lib/contact'
+import { formatContactPhone, SHOPEE_URL } from '@/lib/contact'
 import { siteAssetUrl } from '@/lib/catalog'
 
 export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: string | null }) {
@@ -24,8 +24,9 @@ export function SiteFooter({ phone, zalo }: { phone?: string | null; zalo?: stri
         <div><h2>Kết nối</h2><Link href="/lien-he">Liên hệ</Link>{phone && <a href={`tel:${phoneDigits}`}>Hotline {formatContactPhone(phone)}</a>}{zaloHref && <a href={zaloHref} target="_blank" rel="noopener noreferrer">Tư vấn qua Zalo</a>}<Link href="/showroom">Hệ thống showroom</Link></div>
       </div>
       <div className="shell footer-bottom"><span>© {new Date().getFullYear()} Phú Châu Home</span><span>CHỌN CHẤT LƯỢNG</span></div>
-      {(phone || zaloHref) && <nav className="quick-contact" aria-label="Liên hệ nhanh">
+      {(phone || zaloHref || SHOPEE_URL) && <nav className="quick-contact" aria-label="Liên hệ nhanh">
         {phone && <a className="quick-contact-link quick-contact-phone" href={`tel:${phone.replace(/\s+/g, '')}`}><PhoneCall aria-hidden="true" /><span>Gọi điện</span></a>}
+        <a className="quick-contact-link quick-contact-shopee" href={SHOPEE_URL} target="_blank" rel="noopener noreferrer" aria-label="Mở gian hàng Phú Châu Home trên Shopee"><Image className="quick-contact-shopee-icon" src="/shopee-logo.svg" alt="" width={18} height={18} /><span>Shopee</span></a>
         {zaloHref && <a className="quick-contact-link quick-contact-zalo" href={zaloHref} target="_blank" rel="noopener noreferrer" aria-label="Mở Zalo để gọi hoặc nhắn tin"><MessageCircle aria-hidden="true" /><span>Zalo</span></a>}
       </nav>}
     </footer>
