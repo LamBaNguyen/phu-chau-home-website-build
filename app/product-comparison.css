@@ -11,6 +11,7 @@
 .compare-tray-list { display: flex; min-width: 0; flex: 1; align-items: center; gap: 10px; }
 .compare-tray-heading { flex: 0 0 auto; margin: 0 7px 0 0; color: var(--gray); font-size: 12px; }
 .compare-tray-heading strong { color: var(--brown); }
+.compare-tray-type { color: var(--gray); font-weight: 400; }
 .compare-tray-item { display: flex; min-width: 0; max-width: 190px; align-items: center; gap: 4px; padding: 6px 7px 6px 10px; border: 1px solid var(--border); background: var(--secondary); color: var(--brown); font-size: 11px; }
 .compare-tray-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compare-tray-item button, .compare-tray-clear { display: inline-grid; flex: 0 0 auto; place-items: center; border: 0; background: transparent; color: var(--gray); cursor: pointer; }

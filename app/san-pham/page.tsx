@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/storefront/site-header'
 import { SiteFooter } from '@/components/storefront/site-footer'
 import { ProductCard } from '@/components/storefront/product-card'
 import { BrandLogo } from '@/components/storefront/brand-logo'
+import { mapProductComparisonTypes } from '@/lib/product-comparison'
 
 export const metadata: Metadata = {
   title: 'Sản phẩm thiết bị & nội thất',
@@ -100,6 +101,10 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   const count = result.count
   const contact = (contactResult.data?.setting_value ?? {}) as { phone?: string }
   const products = (productRows ?? []) as Product[]
+  const { data: productCategoryLinks } = products.length
+    ? await supabase.from('product_categories').select('product_id,category_id').in('product_id', products.map((product) => product.id))
+    : { data: [] }
+  const comparisonTypesByProduct = mapProductComparisonTypes(categories, productCategoryLinks ?? [])
   const total = count ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const filterPath = activeCategory ? `/danh-muc/${activeCategory.slug}` : '/san-pham'
@@ -134,7 +139,7 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     {query && <p className="search-context">Kết quả tìm kiếm theo tên hoặc mã sản phẩm cho <strong>“{query}”</strong></p>}
     {activeType && <p className="search-context">Đang lọc theo loại sản phẩm: <strong>{activeType.name}</strong></p>}
     {selectedAttributes.length > 0 && <p className="search-context">Đang lọc theo {selectedAttributes.map((item) => attributes.find((attribute) => attribute.id === item.id)?.name).filter(Boolean).join(', ')}</p>}
-    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="catalog-empty"><BrandLogo className="empty-mark" alt="" /><h2>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
+    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} comparisonTypes={comparisonTypesByProduct.get(product.id) ?? []} />)}</div> : <div className="catalog-empty"><BrandLogo className="empty-mark" alt="" /><h2>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
     {pages > 1 && <nav className="catalog-pagination" aria-label="Phân trang"><Link aria-disabled={page <= 1} href={pageUrl(Math.max(1, page - 1))}>← Trước</Link><span>Trang {page} / {pages}</span><Link aria-disabled={page >= pages} href={pageUrl(Math.min(pages, page + 1))}>Tiếp →</Link></nav>}
   </main><SiteFooter phone={contact.phone} /></>
 }
