@@ -36,6 +36,7 @@ export type Product = {
   brand_id: string | null
   is_featured: boolean
   is_new_arrival: boolean
+  price?: number | null
   brands?: { name: string; slug: string } | { name: string; slug: string }[] | null
 }
 

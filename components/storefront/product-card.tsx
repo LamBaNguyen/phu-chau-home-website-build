@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Product } from '@/lib/catalog'
 import { publicImageUrl } from '@/lib/catalog'
+import { ProductCompareButton } from '@/components/storefront/product-comparison-provider'
 
 export function ProductCard({ product, client }: { product: Product; client: SupabaseClient }) {
   const imageUrl = publicImageUrl(client, product.main_image_path)
@@ -17,7 +18,10 @@ export function ProductCard({ product, client }: { product: Product; client: Sup
         {brand?.name && <span className="product-brand">{brand.name}</span>}
         <h3><Link href={`/san-pham/${product.slug}`}>{product.name}</Link></h3>
         <p>{product.short_description || 'Khám phá chi tiết và nhận tư vấn phù hợp cho không gian của bạn.'}</p>
-        <Link className="product-quote" href={`/san-pham/${product.slug}`}>Liên hệ báo giá <span aria-hidden="true">↗</span></Link>
+        <div className="product-card-actions">
+          <Link className="product-quote" href={`/san-pham/${product.slug}`}>Liên hệ báo giá <span aria-hidden="true">↗</span></Link>
+          <ProductCompareButton product={{ id: product.id, name: product.name, slug: product.slug, imageUrl, brand: brand?.name ?? null, sku: product.sku, shortDescription: product.short_description }} />
+        </div>
       </div>
     </article>
   )

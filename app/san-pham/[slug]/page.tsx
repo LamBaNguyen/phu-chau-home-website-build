@@ -9,6 +9,7 @@ import { SiteFooter } from '@/components/storefront/site-footer'
 import { InquiryForm } from '@/components/storefront/inquiry-form'
 import { ProductCard } from '@/components/storefront/product-card'
 import { ProductGallery } from '@/components/storefront/product-gallery'
+import { ProductCompareButton } from '@/components/storefront/product-comparison-provider'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -65,6 +66,7 @@ export default async function ProductDetailPage({ params }: Props) {
         <p className="product-short-description">{product.short_description || 'Liên hệ Phú Châu Home để được tư vấn về thông tin sản phẩm, tình trạng hàng và lựa chọn phù hợp.'}</p>
         {productCategories?.length ? <nav className="product-category-chips" aria-label="Danh mục sản phẩm">{productCategories.map((category) => <Link key={category.id} href={`/danh-muc/${category.slug}`}>{category.name}</Link>)}</nav> : null}
         <div className="quote-panel"><span>Giá bán</span><strong>Liên hệ báo giá</strong><p>Để được tư vấn theo nhu cầu và thông tin sản phẩm cập nhật.</p>{contact.phone ? <a className="button button-dark" href={`tel:${contact.phone.replace(/\s+/g, '')}`}>Gọi tư vấn <ArrowUpRight aria-hidden="true" /></a> : <a className="button button-dark" href="#tu-van">Yêu cầu tư vấn <ArrowUpRight aria-hidden="true" /></a>}</div>
+        <ProductCompareButton product={{ id: product.id, name: product.name, slug: product.slug, imageUrl: images[0]?.src ?? null, brand: brand?.name ?? null, sku: product.sku, shortDescription: product.short_description }} />
         {Array.isArray(product.features) && product.features.length > 0 && <div className="product-features"><h2>Điểm nổi bật</h2>{product.features.map((feature: unknown, index: number) => <p key={index}><Check aria-hidden="true" />{typeof feature === 'string' ? feature : JSON.stringify(feature)}</p>)}</div>}
         {specifications.length > 0 && <section className="product-specifications"><h2>Thông số kỹ thuật</h2><dl>{specifications.map((item) => <div key={item.name}><dt>{item.name}</dt><dd>{item.value}{item.unit ? ` ${item.unit}` : ''}</dd></div>)}</dl></section>}
         <div className="product-description"><h2>Thông tin sản phẩm</h2><p>{product.sku?.startsWith('DEMO-') && product.description?.startsWith('Nội dung minh họa.') ? 'Sản phẩm mẫu dùng để minh họa danh mục. Thông tin chi tiết sẽ được cập nhật khi có dữ liệu chính thức.' : product.description || 'Vui lòng liên hệ để nhận thông tin chi tiết về sản phẩm.'}</p>{product.installation_instructions && <><h3>Hướng dẫn lắp đặt</h3><p>{product.installation_instructions}</p></>}{product.warranty_information && <><h3>Thông tin bảo hành</h3><p>{product.warranty_information}</p></>}</div>
