@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowLeftRight, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { getSharedComparisonTypes, type ProductComparisonType } from '@/lib/product-comparison'
 
 export type ComparisonSelection = {
   id: string
@@ -13,6 +14,7 @@ export type ComparisonSelection = {
   brand: string | null
   sku: string | null
   shortDescription: string | null
+  types: ProductComparisonType[]
 }
 
 type ComparisonContextValue = {
@@ -33,8 +35,11 @@ export function ProductComparisonProvider({ children }: { children: ReactNode })
       if (current.some((item) => item.id === product.id)) {
         return current.filter((item) => item.id !== product.id)
       }
-      if (current.length >= 3) return current
-      return [...current, product]
+      const normalizedProduct = { ...product, types: product.types ?? [] }
+      if (current.length >= 3 || !normalizedProduct.types.length) return current
+      const nextSelection = [...current, normalizedProduct]
+      if (!getSharedComparisonTypes(nextSelection).length) return current
+      return nextSelection
     })
   }, [])
 
@@ -61,19 +66,32 @@ export function useProductComparison() {
 
 export function ProductCompareButton({ product }: { product: ComparisonSelection }) {
   const { products, toggleProduct } = useProductComparison()
+  const comparisonProduct = { ...product, types: product.types ?? [] }
   const isSelected = products.some((item) => item.id === product.id)
   const isFull = products.length >= 3 && !isSelected
+  const sharedTypes = getSharedComparisonTypes([...products, comparisonProduct])
+  const isCompatible = isSelected || (comparisonProduct.types.length > 0 && (products.length === 0 || sharedTypes.length > 0))
+  const disabled = !isSelected && (isFull || !isCompatible)
+  const disabledReason = isFull
+    ? 'Danh sách đã đủ 3 sản phẩm.'
+    : !comparisonProduct.types.length
+      ? 'Cần cập nhật loại sản phẩm trước khi so sánh.'
+      : !isCompatible
+        ? `Chỉ có thể so sánh cùng loại${getSharedComparisonTypes(products).length ? `: ${getSharedComparisonTypes(products).map((type) => type.name).join(', ')}` : ''}.`
+        : undefined
 
   return (
     <button
+      aria-label={`${isSelected ? 'Bỏ chọn' : 'So sánh'} ${product.name}${disabledReason ? `. ${disabledReason}` : ''}`}
       aria-pressed={isSelected}
       className="product-compare-button"
-      disabled={isFull}
-      onClick={() => toggleProduct(product)}
+      disabled={disabled}
+      onClick={() => toggleProduct(comparisonProduct)}
+      title={disabledReason}
       type="button"
     >
       <ArrowLeftRight aria-hidden="true" />
-      {isSelected ? 'Đã chọn' : isFull ? 'Đã đủ 3 sản phẩm' : 'So sánh'}
+      {isSelected ? 'Đã chọn' : isFull ? 'Đã đủ 3 sản phẩm' : !comparisonProduct.types.length ? 'Chưa phân loại' : !isCompatible ? 'Khác loại' : 'So sánh'}
     </button>
   )
 }
@@ -88,12 +106,13 @@ function ProductComparisonTray({
   clearProducts: () => void
 }) {
   if (!products.length) return null
+  const sharedTypes = getSharedComparisonTypes(products)
 
   return (
     <aside aria-label="Danh sách sản phẩm đang chọn để so sánh" className="compare-tray">
       <div className="compare-tray-content">
         <div className="compare-tray-list">
-          <p className="compare-tray-heading">So sánh <strong>{products.length}/3</strong></p>
+          <p className="compare-tray-heading">So sánh <strong>{products.length}/3</strong>{sharedTypes.length ? <span className="compare-tray-type"> · Loại: <strong>{sharedTypes.map((type) => type.name).join(', ')}</strong></span> : null}</p>
           {products.map((product) => (
             <div className="compare-tray-item" key={product.id}>
               <span title={product.name}>{product.name}</span>

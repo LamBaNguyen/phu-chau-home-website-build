@@ -5,6 +5,7 @@ import Link from 'next/link'
 import useSWR from 'swr'
 import { ArrowLeftRight, ArrowUpRight, X } from 'lucide-react'
 import { useProductComparison } from '@/components/storefront/product-comparison-provider'
+import type { ProductComparisonType } from '@/lib/product-comparison'
 
 type ComparisonAttribute = { name: string; value: string; unit: string | null; sortOrder: number }
 type ComparedProduct = {
@@ -19,13 +20,20 @@ type ComparedProduct = {
   warranty: string | null
   features: string[]
   attributes: ComparisonAttribute[]
+  types: ProductComparisonType[]
 }
 type ComparisonResponse = { products: ComparedProduct[] }
+type ComparisonFetchError = Error & { code?: string }
 
 async function fetchComparison(url: string): Promise<ComparisonResponse> {
   const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) throw new Error('Không thể tải thông tin so sánh.')
-  return response.json()
+  const result = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = new Error(result?.error || 'Không thể tải thông tin so sánh.') as ComparisonFetchError
+    error.code = result?.code
+    throw error
+  }
+  return result
 }
 
 function formatPrice(price: number | null) {
@@ -64,6 +72,15 @@ export function ProductComparisonView() {
         </section>
       ) : isLoading ? (
         <p className="comparison-status" role="status">Đang tải thông tin sản phẩm…</p>
+      ) : error && (error as ComparisonFetchError).code ? (
+        <section className="comparison-prompt comparison-status-error" role="alert">
+          <h2>{(error as ComparisonFetchError).code === 'unclassified' ? 'Thiếu loại sản phẩm' : 'Sản phẩm khác loại'}</h2>
+          <p>{(error as ComparisonFetchError).code === 'unclassified' ? 'Chỉ những sản phẩm đã được phân loại mới có thể đưa vào so sánh.' : 'Danh sách này không có loại sản phẩm chung. Hãy bỏ một sản phẩm để tiếp tục với các sản phẩm cùng loại.'}</p>
+          <div className="comparison-selected-preview">
+            {selectedProducts.map((product) => <span key={product.id}>{product.name}<button aria-label={`Bỏ ${product.name} khỏi danh sách`} onClick={() => removeProduct(product.id)} type="button"><X aria-hidden="true" /></button></span>)}
+          </div>
+          <button className="button button-dark" onClick={clearProducts} type="button">Xóa danh sách</button>
+        </section>
       ) : error ? (
         <p className="comparison-status comparison-status-error" role="alert">Không tải được dữ liệu so sánh. Vui lòng thử tải lại trang.</p>
       ) : products.length < 2 ? (
@@ -95,6 +112,7 @@ export function ProductComparisonView() {
                 </tr>
               </thead>
               <tbody>
+                <ComparisonRow label="Loại sản phẩm" products={products} value={(product) => product.types.map((type) => type.name).join(', ') || 'Chưa cập nhật'} />
                 <ComparisonRow label="Thương hiệu" products={products} value={(product) => product.brand || 'Chưa cập nhật'} />
                 <ComparisonRow label="Mã sản phẩm" products={products} value={(product) => product.sku || 'Chưa cập nhật'} />
                 <ComparisonRow label="Giá tham khảo" products={products} value={(product) => formatPrice(product.price)} />

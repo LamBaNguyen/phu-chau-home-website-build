@@ -9,6 +9,7 @@ import { SiteHeader } from '@/components/storefront/site-header'
 import { BrandLogo } from '@/components/storefront/brand-logo'
 import { SiteFooter } from '@/components/storefront/site-footer'
 import { InquiryForm } from '@/components/storefront/inquiry-form'
+import { mapProductComparisonTypes } from '@/lib/product-comparison'
 
 export const revalidate = 60
 
@@ -21,7 +22,7 @@ export default async function HomePage() {
   const now = new Date().toISOString()
   const [sectionResult, categoryResult, productResult, brandResult, postResult, projectResult, settingResult] = await Promise.all([
     supabase.from('home_sections').select('section_key,title,description,sort_order,is_active').eq('is_active', true).order('sort_order'),
-    supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').is('parent_id', null).eq('is_published', true).order('sort_order').limit(8),
+    supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').eq('is_published', true).order('sort_order'),
     supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').eq('is_published', true).eq('is_featured', true).order('created_at', { ascending: false }).limit(4),
     supabase.from('brands').select('id,name,slug,logo_path,website').eq('is_published', true).order('name').limit(8),
     supabase.from('posts').select('title,slug,excerpt,cover_path,published_at').eq('status', 'published').or(`published_at.is.null,published_at.lte.${now}`).order('published_at', { ascending: false }).limit(3),
@@ -38,7 +39,12 @@ export default async function HomePage() {
     description: sectionMap.get(key)?.description || fallbackDescription,
   })
   const categories = (categoryResult.data ?? []) as Category[]
+  const rootCategories = categories.filter((category) => !category.parent_id)
   const products = (productResult.data ?? []) as Product[]
+  const { data: productCategoryLinks } = products.length
+    ? await supabase.from('product_categories').select('product_id,category_id').in('product_id', products.map((product) => product.id))
+    : { data: [] }
+  const comparisonTypesByProduct = mapProductComparisonTypes(categories, productCategoryLinks ?? [])
   const brands = brandResult.data ?? []
   const posts = (postResult.data ?? []) as HomePost[]
   const projects = (projectResult.data ?? []) as HomeProject[]
@@ -48,7 +54,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <SiteHeader categories={categories} phone={contact.phone} />
+      <SiteHeader categories={rootCategories} phone={contact.phone} />
       <main>
         {enabled('hero') && <section className="hero-section">
           <Image className="hero-photo" src={heroImage} alt="Phòng tắm hiện đại với bồn tắm độc lập và bề mặt đá tự nhiên" fill priority sizes="100vw" />
@@ -70,7 +76,7 @@ export default async function HomePage() {
         {enabled('categories') && <section className="section shell category-section">
           <div className="section-heading"><div><p className="eyebrow">BỘ SƯU TẬP KHÔNG GIAN</p><h2>{getSection('categories', 'Khám phá theo không gian', 'Tìm cảm hứng cho từng góc nhỏ trong ngôi nhà.').title}</h2></div><Link className="section-link" href="/san-pham">Xem tất cả danh mục <ArrowRight aria-hidden="true" /></Link></div>
           <p className="section-intro">{getSection('categories', '', 'Tìm cảm hứng cho từng góc nhỏ trong ngôi nhà.').description}</p>
-          {categories.length > 0 ? <div className="category-grid">{categories.map((category, index) => {
+          {rootCategories.length > 0 ? <div className="category-grid">{rootCategories.map((category, index) => {
             const image = publicImageUrl(supabase, category.image_path) || heroImage
             return <Link className={`category-card category-card-${index + 1}`} href={`/danh-muc/${category.slug}`} key={category.id}>
               <Image src={image} alt={category.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" unoptimized />
@@ -82,7 +88,7 @@ export default async function HomePage() {
         {enabled('featured') && <section className="section featured-section"><div className="shell">
           <div className="section-heading"><div><p className="eyebrow">CHỌN LỌC BỞI PHÚ CHÂU</p><h2>{getSection('featured', 'Tuyển chọn nổi bật', 'Những lựa chọn được đội ngũ tuyển chọn cho không gian sống hiện đại.').title}</h2></div><Link className="section-link" href="/san-pham">Khám phá sản phẩm <ArrowRight aria-hidden="true" /></Link></div>
           <p className="section-intro">{getSection('featured', '', 'Những lựa chọn được đội ngũ tuyển chọn cho không gian sống hiện đại.').description}</p>
-          {products.length > 0 ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} />)}</div> : <div className="empty-featured"><BrandLogo className="empty-mark" alt="" /><div><strong>Bộ sưu tập đang được tuyển chọn</strong><p>Sản phẩm sẽ xuất hiện tại đây khi được cập nhật trong danh mục.</p></div><Link href="/san-pham">Xem toàn bộ danh mục <ArrowRight aria-hidden="true" /></Link></div>}
+          {products.length > 0 ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} comparisonTypes={comparisonTypesByProduct.get(product.id) ?? []} />)}</div> : <div className="empty-featured"><BrandLogo className="empty-mark" alt="" /><div><strong>Bộ sưu tập đang được tuyển chọn</strong><p>Sản phẩm sẽ xuất hiện tại đây khi được cập nhật trong danh mục.</p></div><Link href="/san-pham">Xem toàn bộ danh mục <ArrowRight aria-hidden="true" /></Link></div>}
         </div></section>}
 
         <section className="editorial-section shell">
