@@ -16,7 +16,7 @@ export function ProductCard({ product, client, comparisonTypes }: { product: Pro
         {product.is_new_arrival && <span className="product-tag">Mới</span>}
       </Link>
       <div className="product-copy">
-        {brand?.name && <span className="product-brand">{brand.name}</span>}
+        <span className="product-brand">{brand?.name ?? ''}</span>
         <h3><Link href={`/san-pham/${product.slug}`}>{product.name}</Link></h3>
         <p>{product.short_description || 'Khám phá chi tiết và nhận tư vấn phù hợp cho không gian của bạn.'}</p>
         <div className="product-card-actions">

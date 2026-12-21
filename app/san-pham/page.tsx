@@ -52,7 +52,7 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   const page = Math.max(1, Math.min(1000, Number.parseInt(param('page') || '1', 10) || 1))
   const pageSize = 24
   const sortParam = param('sort')
-  const sort = ['name', 'price'].includes(sortParam) ? sortParam : 'recent'
+  const sort = ['name', 'price', 'price-desc'].includes(sortParam) ? sortParam : 'recent'
   let productIds: string[] | null = null
 
   if (activeCategory) {
@@ -93,8 +93,10 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   if (productIds !== null && productIds.length) productQuery = productQuery.in('id', productIds)
   if (selectedBrand) productQuery = productQuery.eq('brand_id', selectedBrand)
   if (param('new') === '1') productQuery = productQuery.eq('is_new_arrival', true)
+  if (param('featured') === '1') productQuery = productQuery.eq('is_featured', true)
   if (sort === 'name') productQuery = productQuery.order('name', { ascending: true })
   else if (sort === 'price') productQuery = productQuery.order('price', { ascending: true, nullsFirst: false })
+  else if (sort === 'price-desc') productQuery = productQuery.order('price', { ascending: false, nullsFirst: false })
   else productQuery = productQuery.order('created_at', { ascending: false })
   const result = productIds?.length === 0 ? { data: [], count: 0 } : await productQuery.range((page - 1) * pageSize, page * pageSize - 1)
   const productRows = result.data
@@ -115,6 +117,7 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     if (activeType) url.searchParams.set('type', activeType.slug)
     if (param('sort')) url.searchParams.set('sort', param('sort'))
     if (param('new') === '1') url.searchParams.set('new', '1')
+    if (param('featured') === '1') url.searchParams.set('featured', '1')
     for (const attribute of selectedAttributes) url.searchParams.set(`attr_${attribute.id}`, attribute.value)
     if (targetPage > 1) url.searchParams.set('page', String(targetPage))
     return `${url.pathname}${url.search}`
@@ -131,15 +134,16 @@ export default async function ProductListingPage({ searchParams }: { searchParam
         const options = allTypeCategories.filter((typeCategory) => typeCategory.parent_id === root.id)
         return options.length ? <optgroup label={root.name} key={root.id}>{options.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>)}</optgroup> : null
       })}</select></label>
-      <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="recent">Mới nhất</option><option value="name">Tên A–Z</option><option value="price">Giá thấp đến cao</option></select></label>
+      <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="recent">Mới nhất</option><option value="name">Tên A–Z</option><option value="price">Giá thấp đến cao</option><option value="price-desc">Giá cao đến thấp</option></select></label>
       <label className="catalog-new-filter"><input type="checkbox" name="new" value="1" defaultChecked={param('new') === '1'} /> Hàng mới về</label>
+      <label className="catalog-new-filter"><input type="checkbox" name="featured" value="1" defaultChecked={param('featured') === '1'} /> Hàng nổi bật</label>
       {attributes.length > 0 && <details className="catalog-attribute-filter"><summary>Lọc theo thông số kỹ thuật</summary><div>{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}{attribute.unit ? ` (${attribute.unit})` : ''}<input type="text" name={`attr_${attribute.id}`} maxLength={80} defaultValue={param(`attr_${attribute.id}`)} placeholder="Nhập giá trị chính xác" /></label>)}</div></details>}
       <button className="button button-dark" type="submit">Áp dụng bộ lọc</button>
     </form>
     {query && <p className="search-context">Kết quả tìm kiếm theo tên hoặc mã sản phẩm cho <strong>“{query}”</strong></p>}
     {activeType && <p className="search-context">Đang lọc theo loại sản phẩm: <strong>{activeType.name}</strong></p>}
     {selectedAttributes.length > 0 && <p className="search-context">Đang lọc theo {selectedAttributes.map((item) => attributes.find((attribute) => attribute.id === item.id)?.name).filter(Boolean).join(', ')}</p>}
-    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} comparisonTypes={comparisonTypesByProduct.get(product.id) ?? []} />)}</div> : <div className="catalog-empty"><BrandLogo className="empty-mark" alt="" /><h2>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || activeType || param('new') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
+    {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} comparisonTypes={comparisonTypesByProduct.get(product.id) ?? []} />)}</div> : <div className="catalog-empty"><BrandLogo className="empty-mark" alt="" /><h2>{query || param('brand') || activeType || param('new') || param('featured') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || activeType || param('new') || param('featured') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
     {pages > 1 && <nav className="catalog-pagination" aria-label="Phân trang"><Link aria-disabled={page <= 1} href={pageUrl(Math.max(1, page - 1))}>← Trước</Link><span>Trang {page} / {pages}</span><Link aria-disabled={page >= pages} href={pageUrl(Math.min(pages, page + 1))}>Tiếp →</Link></nav>}
   </main><SiteFooter phone={contact.phone} /></>
 }
