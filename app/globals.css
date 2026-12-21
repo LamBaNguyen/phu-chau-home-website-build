@@ -93,6 +93,11 @@ img { display: block; }
 .desktop-nav { height: 45px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .desktop-nav a { color: var(--brown); font-size: 13px; font-weight: 500; white-space: nowrap; transition: color .2s; }
 .desktop-nav a:hover, .section-link:hover, .product-quote:hover { color: var(--champagne); }
+.desktop-nav a { position: relative; display: inline-flex; height: 100%; align-items: center; transition: color .2s ease; }
+.desktop-nav a::after { position: absolute; right: 0; bottom: 7px; left: 0; height: 1px; background: var(--champagne); content: ''; transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
+.desktop-nav a:hover, .desktop-nav a:focus-visible { color: var(--primary); }
+.desktop-nav a:hover::after, .desktop-nav a:focus-visible::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .desktop-nav a, .desktop-nav a::after { transition: none; } }
 .mobile-menu, .mobile-search { display: none; }
 
 .hero-section { position: relative; min-height: 600px; height: min(720px, calc(100vh - 127px)); overflow: hidden; color: var(--white); background: var(--brown); }
