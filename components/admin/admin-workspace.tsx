@@ -28,7 +28,7 @@ export function AdminWorkspace() {
   const role = session?.role
   const currentModule = adminModules.find((item) => item.key === active)!
   const moduleData = useSWR(session?.authenticated && !['dashboard', 'team'].includes(active) ? `/api/admin/${active}?q=${encodeURIComponent(search)}` : null, fetcher, { revalidateOnFocus: false })
-  const visibleModules = adminModules.filter((item) => role !== 'editor' || !['site_settings', 'activity_logs'].includes(item.key))
+  const visibleModules = adminModules.filter((item) => role !== 'editor' || !['site_settings', 'activity_logs', 'inquiries'].includes(item.key))
   const totals = moduleData.data?.items?.length ?? 0
   const visibleRecords = useMemo(() => moduleData.data?.items ?? [], [moduleData.data])
 
