@@ -21,7 +21,7 @@ export default async function CollectionPage({ params }: Props) {
   if (!collection) notFound()
   const [{ data: relations }, { data: products }] = await Promise.all([
     supabase.from('collection_products').select('product_id,sort_order').eq('collection_id', collection.id).order('sort_order'),
-    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').eq('is_published', true).order('created_at', { ascending: false }).limit(100),
+    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,is_best_selling,brands(name,slug)').eq('is_published', true).order('created_at', { ascending: false }).limit(100),
   ])
   const productIds = new Set((relations ?? []).map((row) => row.product_id))
   const items = (products ?? []).filter((product) => productIds.has(product.id)) as Product[]

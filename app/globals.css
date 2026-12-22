@@ -158,7 +158,10 @@ img { display: block; }
 .product-image > img { object-fit: cover; transition: transform .45s; }
 .product-card:hover .product-image > img { transform: scale(1.04); }
 .product-image-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--champagne); font-size: 12px; letter-spacing: .24em; }
-.product-tag { position: absolute; top: 13px; left: 13px; padding: 5px 9px; background: var(--white); color: var(--brown); font-size: 11px; }
+.product-tags { position: absolute; top: 13px; left: 13px; display: flex; flex-wrap: wrap; gap: 6px; }
+.product-tag { padding: 5px 9px; background: var(--white); color: var(--brown); font-size: 11px; }
+.product-tag-best-selling { background: var(--brown); color: var(--white); }
+.product-detail-best-selling { display: inline-block; margin-bottom: 12px; }
 .product-copy { display: flex; flex: 1; flex-direction: column; padding: 17px 16px 18px; }
 .product-brand { display: block; min-height: 18px; margin-bottom: 7px; color: var(--champagne); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .product-copy h3 { display: -webkit-box; min-height: calc(1.55em * 3); margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
