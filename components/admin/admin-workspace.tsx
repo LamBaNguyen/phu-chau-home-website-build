@@ -160,19 +160,22 @@ function RecordEditor({ moduleKey, fields, item, primaryKey, role, onClose, onSa
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [imageField, setImageField] = useState<AdminField | null>(null)
+  const [galleryPickerOpen, setGalleryPickerOpen] = useState(false)
+  const [galleryImages, setGalleryImages] = useState<string[]>(() => Array.isArray(item?.gallery_images) ? item.gallery_images.filter((path): path is string => typeof path === 'string') : [])
   function update(name: string, value: unknown) { setValues((current) => ({ ...current, [name]: value })) }
   async function save(event: React.FormEvent) {
     event.preventDefault(); setSaving(true); setError('')
     const method = item ? 'PATCH' : 'POST'
     const module = adminModules.find((entry) => entry.key === moduleKey)!
-    const body = item ? { id: adminRecordKey(module, item), values } : { values }
+    const galleryPayload = moduleKey === 'products' ? { galleryImages } : {}
+    const body = item ? { id: adminRecordKey(module, item), values, ...galleryPayload } : { values, ...galleryPayload }
     const response = await fetch(`/api/admin/${moduleKey}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const result = await response.json(); setSaving(false)
     if (!response.ok) { setError(result.error ?? 'Không thể lưu thay đổi.'); return }
     await onSaved()
   }
   const allowed = role !== 'editor' || !['site_settings', 'activity_logs'].includes(moduleKey)
-  return <div className="admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-editor-modal" role="dialog" aria-modal="true" aria-labelledby="admin-editor-title"><header><div><p className="admin-eyebrow">{item ? 'CHỈNH SỬA NỘI DUNG' : 'TẠO NỘI DUNG MỚI'}</p><h2 id="admin-editor-title">{item ? 'Cập nhật' : 'Thêm'} {adminModules.find((module) => module.key === moduleKey)?.singular}</h2></div><button type="button" onClick={onClose} aria-label="Đóng"><X size={19} /></button></header><form onSubmit={save}><div className="admin-editor-fields">{fields.map((field) => { const FieldWrapper = field.name === 'features' ? 'div' : 'label'; return <FieldWrapper key={field.name} className={`admin-field ${['textarea', 'richtext', 'json'].includes(field.kind) ? 'wide' : ''} ${field.kind === 'boolean' ? 'boolean-field' : ''}`}><span>{field.label}{field.required && <i> *</i>}</span>{field.kind === 'boolean' ? <input type="checkbox" checked={Boolean(values[field.name])} onChange={(event) => update(field.name, event.target.checked)} /> : field.kind === 'richtext' ? <RichTextEditor value={String(values[field.name] ?? '')} onChange={(value) => update(field.name, value)} /> : field.name === 'features' ? <FeatureListField label={field.label} value={Array.isArray(values[field.name]) ? values[field.name] as string[] : []} onChange={(value) => update(field.name, value)} /> : field.kind === 'textarea' || field.kind === 'json' ? <textarea required={field.required} rows={field.kind === 'json' ? 5 : 4} value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)} /> : field.kind === 'select' ? <select value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)}>{field.options?.map((option) => <option value={option} key={option}>{option === 'published' ? 'Đã xuất bản' : option === 'draft' ? 'Bản nháp' : option === 'new' ? 'Mới' : option === 'contacting' ? 'Đang liên hệ' : option === 'consulted' ? 'Đã tư vấn' : option === 'completed' ? 'Hoàn tất' : option}</option>)}</select> : field.kind === 'relation' && field.relationResource ? <RelationField resource={field.relationResource} value={values[field.name]} onChange={(value) => update(field.name, value)} label={field.label} /> : isImagePathField(field.name) ? <ImagePathField value={String(values[field.name] ?? '')} onChange={(value) => update(field.name, value)} onBrowse={() => setImageField(field)} /> : <input type={field.kind === 'number' ? 'number' : field.kind === 'datetime' ? 'datetime-local' : 'text'} required={field.required} maxLength={field.maxLength} value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)} />}</FieldWrapper> })}</div>{imageField && <ImageLibraryDialog onClose={() => setImageField(null)} onSelect={(path) => { update(imageField.name, path); setImageField(null) }} role={role} />}{error && <p className="admin-form-error" role="alert">{error}</p>}<footer><button type="button" className="admin-secondary" onClick={onClose}>Hủy</button><button className="admin-primary" type="submit" disabled={saving || !allowed}>{saving ? 'Đang lưu...' : <><Check size={16} /> Lưu thay đổi</>}</button></footer></form></section></div>
+  return <div className="admin-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-editor-modal" role="dialog" aria-modal="true" aria-labelledby="admin-editor-title"><header><div><p className="admin-eyebrow">{item ? 'CHỈNH SỬA NỘI DUNG' : 'TẠO NỘI DUNG MỚI'}</p><h2 id="admin-editor-title">{item ? 'Cập nhật' : 'Thêm'} {adminModules.find((module) => module.key === moduleKey)?.singular}</h2></div><button type="button" onClick={onClose} aria-label="Đóng"><X size={19} /></button></header><form onSubmit={save}><div className="admin-editor-fields">{fields.map((field) => { const FieldWrapper = field.name === 'features' ? 'div' : 'label'; return <FieldWrapper key={field.name} className={`admin-field ${['textarea', 'richtext', 'json'].includes(field.kind) ? 'wide' : ''} ${field.kind === 'boolean' ? 'boolean-field' : ''}`}><span>{field.label}{field.required && <i> *</i>}</span>{field.kind === 'boolean' ? <input type="checkbox" checked={Boolean(values[field.name])} onChange={(event) => update(field.name, event.target.checked)} /> : field.kind === 'richtext' ? <RichTextEditor value={String(values[field.name] ?? '')} onChange={(value) => update(field.name, value)} /> : field.name === 'features' ? <FeatureListField label={field.label} value={Array.isArray(values[field.name]) ? values[field.name] as string[] : []} onChange={(value) => update(field.name, value)} /> : field.kind === 'textarea' || field.kind === 'json' ? <textarea required={field.required} rows={field.kind === 'json' ? 5 : 4} value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)} /> : field.kind === 'select' ? <select value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)}>{field.options?.map((option) => <option value={option} key={option}>{option === 'published' ? 'Đã xuất bản' : option === 'draft' ? 'Bản nháp' : option === 'new' ? 'Mới' : option === 'contacting' ? 'Đang liên hệ' : option === 'consulted' ? 'Đã tư vấn' : option === 'completed' ? 'Hoàn tất' : option}</option>)}</select> : field.kind === 'relation' && field.relationResource ? <RelationField resource={field.relationResource} value={values[field.name]} onChange={(value) => update(field.name, value)} label={field.label} /> : isImagePathField(field.name) ? <ImagePathField value={String(values[field.name] ?? '')} onChange={(value) => update(field.name, value)} onBrowse={() => setImageField(field)} /> : <input type={field.kind === 'number' ? 'number' : field.kind === 'datetime' ? 'datetime-local' : 'text'} required={field.required} maxLength={field.maxLength} value={String(values[field.name] ?? '')} onChange={(event) => update(field.name, event.target.value)} />}</FieldWrapper> })}{moduleKey === 'products' && <div className="admin-field wide"><span>Ảnh bổ sung</span><ProductGalleryField value={galleryImages} onChange={setGalleryImages} onBrowse={() => setGalleryPickerOpen(true)} /></div>}</div>{imageField && <ImageLibraryDialog onClose={() => setImageField(null)} onSelect={(path) => { update(imageField.name, path); setImageField(null) }} role={role} />}{galleryPickerOpen && <ImageLibraryDialog onClose={() => setGalleryPickerOpen(false)} role={role} multiple initialSelectedPaths={galleryImages} onSelectMultiple={setGalleryImages} />}{error && <p className="admin-form-error" role="alert">{error}</p>}<footer><button type="button" className="admin-secondary" onClick={onClose}>Hủy</button><button className="admin-primary" type="submit" disabled={saving || !allowed}>{saving ? 'Đang lưu...' : <><Check size={16} /> Lưu thay đổi</>}</button></footer></form></section></div>
 }
 
 function FeatureListField({ label, value, onChange }: { label: string; value: string[]; onChange: (value: string[]) => void }) {
@@ -204,15 +207,37 @@ function RelationField({ resource, value, onChange, label }: { resource: string;
 
 function isImagePathField(name: string) { return /(?:image|logo|cover|main_image|file)_path$/i.test(name) }
 
+function ProductGalleryField({ value, onChange, onBrowse }: { value: string[]; onChange: (value: string[]) => void; onBrowse: () => void }) {
+  return <div className="admin-product-gallery">
+    <p>Ảnh đại diện vẫn được giữ riêng. Ảnh bổ sung hiển thị theo thứ tự đã chọn; tối đa 40 ảnh.</p>
+    {value.length > 0 && <div className="admin-product-gallery-list">{value.map((path, index) => <div className="admin-product-gallery-item" key={`${path}-${index}`}>
+      <img src={mediaUrl(path)} alt={`Ảnh bổ sung ${index + 1}`} />
+      <span>Ảnh {index + 1}</span>
+      <button type="button" onClick={() => onChange(value.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Xóa ảnh bổ sung ${index + 1}`}><X size={14} /></button>
+    </div>)}</div>}
+    <button type="button" className="admin-secondary admin-product-gallery-add" onClick={onBrowse}><ImagePlus size={15} /> Chọn nhiều ảnh</button>
+  </div>
+}
+
 function ImagePathField({ value, onChange, onBrowse }: { value: string; onChange: (value: string) => void; onBrowse: () => void }) {
   return <div className="admin-image-path"><div><input type="text" value={value} maxLength={1000} onChange={(event) => onChange(event.target.value)} placeholder="Nhập đường dẫn hoặc chọn ảnh" /><button type="button" className="admin-secondary" onClick={onBrowse}><ImagePlus size={15} /> Chọn ảnh</button></div>{value && <img src={mediaUrl(value)} alt="Xem trước ảnh đã chọn" />}</div>
 }
 
-function ImageLibraryDialog({ onClose, onSelect, role }: { onClose: () => void; onSelect: (path: string) => void; role: string }) {
+function ImageLibraryDialog({ onClose, onSelect, role, multiple = false, initialSelectedPaths = [], onSelectMultiple }: { onClose: () => void; onSelect?: (path: string) => void; role: string; multiple?: boolean; initialSelectedPaths?: string[]; onSelectMultiple?: (paths: string[]) => void }) {
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [selectedPaths, setSelectedPaths] = useState(initialSelectedPaths)
   const { data, isLoading, mutate: refresh } = useSWR<{ items?: RecordItem[]; error?: string }>(`/api/admin/media_assets?q=${encodeURIComponent(query)}`, fetcher, { revalidateOnFocus: false })
+  const imageAssets = (data?.items ?? []).filter((asset) => String(asset.mime_type ?? '').startsWith('image/'))
+
+  function chooseImage(path: string) {
+    if (multiple) {
+      setSelectedPaths((current) => current.includes(path) ? current.filter((item) => item !== path) : [...current, path])
+      return
+    }
+    onSelect?.(path)
+  }
 
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -224,12 +249,26 @@ function ImageLibraryDialog({ onClose, onSelect, role }: { onClose: () => void; 
       const response = await fetch('/api/admin/media/upload', { method: 'POST', body })
       const result = await response.json()
       if (!response.ok || !result.paths?.[0]) { setError(result.error ?? 'Không thể tải ảnh lên.'); return }
+      const path = String(result.paths[0])
       await refresh()
-      onSelect(String(result.paths[0]))
+      if (multiple) setSelectedPaths((current) => current.includes(path) ? current : [...current, path])
+      else onSelect?.(path)
     } catch { setError('Không thể kết nối đến máy chủ. Vui lòng thử lại.') } finally { setBusy(false) }
   }
 
-  return <div className="admin-modal-backdrop admin-library-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="admin-editor-modal admin-library-modal" role="dialog" aria-modal="true" aria-labelledby="image-library-title"><header><div><p className="admin-eyebrow">THƯ VIỆN PHƯ CHÂU HOME</p><h2 id="image-library-title">Chọn ảnh</h2></div><button type="button" onClick={onClose} aria-label="Đóng"><X size={19} /></button></header><div className="admin-library-toolbar"><label htmlFor="image-library-search">Tìm ảnh</label><input id="image-library-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên tệp" />{role !== 'editor' && <label className={`admin-secondary admin-library-upload ${busy ? 'is-busy' : ''}`}>{busy ? 'Đang tải...' : <><ImagePlus size={15} /> Tải ảnh mới</>}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={upload} /></label>}</div>{error && <p className="admin-form-error" role="alert">{error}</p>}<div className="admin-library-grid" aria-live="polite">{isLoading ? <p>Đang tải thư viện...</p> : data?.error ? <p>Không thể tải thư viện ảnh.</p> : (data?.items ?? []).filter((asset) => String(asset.mime_type ?? '').startsWith('image/')).length ? (data?.items ?? []).filter((asset) => String(asset.mime_type ?? '').startsWith('image/')).map((asset) => <button type="button" className="admin-library-item" key={String(asset.id)} onClick={() => onSelect(String(asset.file_path))}><img src={mediaUrl(String(asset.file_path))} alt={String(asset.alt_text ?? asset.file_name ?? 'Ảnh thư viện')} /><span>{String(asset.file_name ?? asset.file_path)}</span></button>) : <p>Chưa có ảnh phù hợp. Hãy tải ảnh mới hoặc thử từ khóa khác.</p>}</div><footer><button type="button" className="admin-secondary" onClick={onClose}>Đóng</button></footer></section></div>
+  return <div className="admin-modal-backdrop admin-library-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="admin-editor-modal admin-library-modal" role="dialog" aria-modal="true" aria-labelledby="image-library-title">
+      <header><div><p className="admin-eyebrow">THƯ VIỆN PHÚ CHÂU HOME</p><h2 id="image-library-title">{multiple ? 'Chọn ảnh bổ sung' : 'Chọn ảnh đại diện'}</h2></div><button type="button" onClick={onClose} aria-label="Đóng"><X size={19} /></button></header>
+      <div className="admin-library-toolbar"><label htmlFor="image-library-search">Tìm ảnh</label><input id="image-library-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên tệp" />{role !== 'editor' && <label className={`admin-secondary admin-library-upload ${busy ? 'is-busy' : ''}`}>{busy ? 'Đang tải...' : <><ImagePlus size={15} /> Tải ảnh mới</>}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={upload} /></label>}</div>
+      {error && <p className="admin-form-error" role="alert">{error}</p>}
+      <div className="admin-library-grid" aria-live="polite">{isLoading ? <p>Đang tải thư viện...</p> : data?.error ? <p>Không thể tải thư viện ảnh.</p> : imageAssets.length ? imageAssets.map((asset) => {
+        const path = String(asset.file_path)
+        const selected = selectedPaths.includes(path)
+        return <button type="button" className={`admin-library-item ${selected && multiple ? 'is-selected' : ''}`} key={String(asset.id)} aria-pressed={multiple ? selected : undefined} onClick={() => chooseImage(path)}><img src={mediaUrl(path)} alt={String(asset.alt_text ?? asset.file_name ?? 'Ảnh thư viện')} /><span>{selected && multiple ? 'Đã chọn · ' : ''}{String(asset.file_name ?? path)}</span></button>
+      }) : <p>Chưa có ảnh phù hợp. Hãy tải ảnh mới hoặc thử từ khóa khác.</p>}</div>
+      <footer><button type="button" className="admin-secondary" onClick={onClose}>Đóng</button>{multiple && <button type="button" className="admin-primary" disabled={!selectedPaths.length} onClick={() => { onSelectMultiple?.(selectedPaths); onClose() }}>Thêm {selectedPaths.length} ảnh</button>}</footer>
+    </section>
+  </div>
 }
 
 function MediaUpload({ onUploaded }: { onUploaded: () => void }) {
