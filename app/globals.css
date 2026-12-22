@@ -477,6 +477,13 @@ img { display: block; }
 .admin-editor-modal header h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .admin-editor-modal header .admin-eyebrow { margin-bottom: 6px; }
 .admin-editor-modal > form { min-height: 0; display: flex; flex-direction: column; }
+.admin-feature-list { display: flex; flex-direction: column; gap: 9px; }
+.admin-feature-list > p { margin: 0 0 2px; color: var(--admin-muted); font-size: 12px; line-height: 1.5; }
+.admin-feature-row { display: flex; align-items: center; gap: 8px; }
+.admin-feature-row input { min-width: 0; flex: 1; }
+.admin-feature-row button { width: 38px; min-height: 38px; display: grid; flex: 0 0 auto; place-items: center; padding: 0; }
+.admin-feature-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.admin-feature-empty { padding: 10px 12px; border: 1px dashed var(--admin-pale); color: var(--admin-muted); font-size: 12px; }
 .admin-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; overflow-y: auto; padding: 20px 24px; }
 .admin-field { display: flex; flex-direction: column; gap: 7px; color: var(--admin-ink); font-size: 12px; font-weight: 600; }
 .admin-field > span i { color: var(--admin-green); font-style: normal; }
@@ -520,7 +527,7 @@ img { display: block; }
 .admin-login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(300px, 1fr) minmax(380px, .9fr); background: var(--admin-bg); color: var(--admin-ink); }
 .admin-login-photo { position: relative; display: flex; align-items: flex-end; min-height: 590px; padding: 48px; background-position: center; background-size: cover; color: var(--admin-bg); }
 .admin-login-photo > div { max-width: 440px; }
-.admin-login-photo .brand-logo-login { background: var(--white); }
+
 .admin-login-photo p { color: var(--admin-pale); font-size: 11px; letter-spacing: .18em; }
 .admin-login-photo h1 { margin: 17px 0; font-size: clamp(38px, 5vw, 66px); font-weight: 400; letter-spacing: -.055em; line-height: 1.12; }
 .admin-login-photo > div > span:last-child { color: var(--admin-pale); font-size: 12px; letter-spacing: .08em; }
