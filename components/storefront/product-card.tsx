@@ -13,7 +13,7 @@ export function ProductCard({ product, client, comparisonTypes }: { product: Pro
     <article className="product-card">
       <Link className="product-image" href={`/san-pham/${product.slug}`} aria-label={`Xem ${product.name}`}>
         {imageUrl ? <Image src={imageUrl} alt={product.name} fill sizes="(max-width: 640px) 48vw, (max-width: 1024px) 30vw, 25vw" unoptimized /> : <span className="product-image-empty">PHÚ CHÂU HOME</span>}
-        {product.is_new_arrival && <span className="product-tag">Mới</span>}
+        {(product.is_best_selling || product.is_new_arrival) && <span className="product-tags">{product.is_best_selling && <span className="product-tag product-tag-best-selling">Bán chạy</span>}{product.is_new_arrival && <span className="product-tag">Mới</span>}</span>}
       </Link>
       <div className="product-copy">
         <span className="product-brand">{brand?.name ?? ''}</span>

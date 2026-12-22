@@ -79,7 +79,7 @@ export default async function ProductListingPage({ searchParams }: { searchParam
     productIds = productIds === null ? [...matchingIds] : productIds.filter((id) => matchingIds.has(id))
   }
 
-  let productQuery = supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,price,created_at,brands(name,slug)', { count: 'exact' }).eq('is_published', true)
+  let productQuery = supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,is_best_selling,price,created_at,brands(name,slug)', { count: 'exact' }).eq('is_published', true)
   const safeQuery = query.replace(/[\\,().:%_*\"]/g, '')
   if (safeQuery) {
     const normalizedQuery = safeQuery.toLocaleLowerCase('vi')

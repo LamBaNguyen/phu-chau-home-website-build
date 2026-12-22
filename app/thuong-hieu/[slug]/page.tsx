@@ -15,7 +15,7 @@ export default async function BrandDetailPage({ params }: Props) {
   const [{ data: brand }, { data: categories }, { data: products }, { data: setting }] = await Promise.all([
     supabase.from('brands').select('id,name,slug,logo_path,cover_path,description,country_of_origin,website').eq('slug', slug).eq('is_published', true).maybeSingle(),
     supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').eq('is_published', true),
-    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').eq('is_published', true).order('created_at', { ascending: false }).limit(48),
+    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,is_best_selling,brands(name,slug)').eq('is_published', true).order('created_at', { ascending: false }).limit(48),
     supabase.from('site_settings').select('setting_value').eq('setting_key', 'contact').maybeSingle(),
   ])
   if (!brand) notFound()

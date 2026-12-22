@@ -26,7 +26,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params
   const supabase = await createClient()
   const [productResult, categoriesResult, contactResult] = await Promise.all([
-    supabase.from('products').select('id,name,slug,sku,brand_id,short_description,description,main_image_path,features,installation_instructions,warranty_information,brands(name,slug)').eq('slug', slug).eq('is_published', true).maybeSingle(),
+    supabase.from('products').select('id,name,slug,sku,brand_id,short_description,description,main_image_path,features,installation_instructions,warranty_information,is_best_selling,brands(name,slug)').eq('slug', slug).eq('is_published', true).maybeSingle(),
     supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').eq('is_published', true),
     supabase.from('site_settings').select('setting_value').eq('setting_key', 'contact').maybeSingle(),
   ])
@@ -49,7 +49,7 @@ export default async function ProductDetailPage({ params }: Props) {
     categoryIds.length ? supabase.from('product_categories').select('product_id').in('category_id', categoryIds).neq('product_id', product.id).limit(20) : product.brand_id ? supabase.from('products').select('id').eq('brand_id', product.brand_id).neq('id', product.id).eq('is_published', true).limit(20) : Promise.resolve({ data: [] }),
   ])
   const relatedIds = [...new Set((relatedRows ?? []).map((row) => 'product_id' in row ? row.product_id : row.id))].slice(0, 8)
-  const { data: relatedProducts } = relatedIds.length ? await supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').in('id', relatedIds).eq('is_published', true).limit(4) : { data: [] }
+  const { data: relatedProducts } = relatedIds.length ? await supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,is_best_selling,brands(name,slug)').in('id', relatedIds).eq('is_published', true).limit(4) : { data: [] }
   const relatedProductRows = (relatedProducts ?? []) as Product[]
   const { data: relatedCategoryLinks } = relatedProductRows.length
     ? await supabase.from('product_categories').select('product_id,category_id').in('product_id', relatedProductRows.map((item) => item.id))
@@ -68,6 +68,7 @@ export default async function ProductDetailPage({ params }: Props) {
       <ProductGallery images={images} productName={product.name} />
       <section className="product-detail-copy"><Link className="back-link" href="/san-pham"><ArrowLeft aria-hidden="true" /> Quay lại danh mục</Link>
         {brand?.name && <Link className="product-detail-brand" href={`/thuong-hieu/${brand.slug}`}>{brand.name}</Link>}
+        {product.is_best_selling && <span className="product-tag product-tag-best-selling product-detail-best-selling">Bán chạy</span>}
         <p className="eyebrow">SẢN PHẨM PHÚ CHÂU HOME</p><h1>{product.name}</h1>
         {product.sku && <p className="product-sku">Mã sản phẩm <strong>{product.sku}</strong></p>}
         <p className="product-short-description">{product.short_description || 'Liên hệ Phú Châu Home để được tư vấn về thông tin sản phẩm, tình trạng hàng và lựa chọn phù hợp.'}</p>

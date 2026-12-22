@@ -23,7 +23,7 @@ export default async function HomePage() {
   const [sectionResult, categoryResult, productResult, brandResult, postResult, projectResult, settingResult] = await Promise.all([
     supabase.from('home_sections').select('section_key,title,description,sort_order,is_active').eq('is_active', true).order('sort_order'),
     supabase.from('categories').select('id,parent_id,name,slug,description,image_path,sort_order').eq('is_published', true).order('sort_order'),
-    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,brands(name,slug)').eq('is_published', true).eq('is_featured', true).order('created_at', { ascending: false }).limit(4),
+    supabase.from('products').select('id,name,slug,sku,short_description,main_image_path,brand_id,is_featured,is_new_arrival,is_best_selling,brands(name,slug)').eq('is_published', true).eq('is_featured', true).order('created_at', { ascending: false }).limit(4),
     supabase.from('brands').select('id,name,slug,logo_path,website').eq('is_published', true).order('name').limit(8),
     supabase.from('posts').select('title,slug,excerpt,cover_path,published_at').eq('status', 'published').or(`published_at.is.null,published_at.lte.${now}`).order('published_at', { ascending: false }).limit(3),
     supabase.from('projects').select('title,slug,location,cover_path').eq('status', 'published').order('completed_at', { ascending: false }).limit(3),
