@@ -26,7 +26,17 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   }
 
   return (
-    <div className="product-gallery" aria-label={`Hình ảnh ${productName}`}>
+    <div
+      className="product-gallery"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={`Hình ảnh ${productName}`}
+      tabIndex={showControls ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); moveImage(-1) }
+        if (event.key === 'ArrowRight') { event.preventDefault(); moveImage(1) }
+      }}
+    >
       <div className="product-gallery-stage">
         <Image src={activeImage.src} alt={activeImage.alt || productName} fill sizes="(max-width: 760px) 100vw, 55vw" unoptimized priority />
         {showControls && (

@@ -3,6 +3,7 @@
 .product-detail > .breadcrumb a:hover { color: var(--champagne); }
 .product-detail-layout { display: grid; grid-template-columns: 1.08fr .82fr; gap: 8%; padding-top: 37px; }
 .product-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
+.product-gallery:focus-visible { outline: 2px solid var(--champagne); outline-offset: 4px; }
 .product-gallery-stage { position: relative; aspect-ratio: 1.12; overflow: hidden; border: 1px solid var(--border); background: var(--white); }
 .product-gallery-stage > img { object-fit: contain; padding: 12px; }
 .product-gallery-empty { display: grid; min-height: 430px; place-items: center; background: var(--beige); color: var(--champagne); font-size: 13px; letter-spacing: .2em; }

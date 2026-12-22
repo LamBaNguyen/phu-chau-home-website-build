@@ -16,6 +16,50 @@ function recordKeyValues(module: NonNullable<ReturnType<typeof findAdminModule>>
 function withRecordKey(query: any, values: Record<string, string>) {
   return Object.entries(values).reduce((current, [field, value]) => current.eq(field, value), query)
 }
+
+async function replaceProductImages(client: any, productId: string, paths: string[], productName: string) {
+  const { data: previousImages, error: readError } = await client
+    .from('product_images')
+    .select('id')
+    .eq('product_id', productId)
+  if (readError) return false
+
+  const uniquePaths = [...new Set(paths)]
+  let insertedIds: string[] = []
+  if (uniquePaths.length) {
+    const { data: assets, error: assetError } = await client
+      .from('media_assets')
+      .select('file_path,mime_type,alt_text')
+      .in('file_path', uniquePaths)
+    if (assetError || assets?.length !== uniquePaths.length || assets.some((asset: { mime_type: string | null }) => !asset.mime_type?.startsWith('image/'))) return false
+
+    const assetByPath = new Map<string, { alt_text: string | null }>(assets.map((asset: { file_path: string; alt_text: string | null }) => [asset.file_path, asset] as const))
+    const { data: inserted, error: insertError } = await client
+      .from('product_images')
+      .insert(uniquePaths.map((file_path, sort_order) => ({
+        product_id: productId,
+        file_path,
+        alt_text: assetByPath.get(file_path)?.alt_text || productName,
+        sort_order,
+      })))
+      .select('id')
+    if (insertError || !inserted) return false
+    insertedIds = inserted.map((image: { id: string }) => image.id)
+  }
+
+  if (previousImages?.length) {
+    const { error: deleteError } = await client
+      .from('product_images')
+      .delete()
+      .in('id', previousImages.map((image: { id: string }) => image.id))
+    if (deleteError) {
+      if (insertedIds.length) await client.from('product_images').delete().in('id', insertedIds)
+      return false
+    }
+  }
+
+  return true
+}
 export function normalizeAdminValues(values: unknown, fields: NonNullable<ReturnType<typeof findAdminModule>>['fields']) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) return null
   const input = values as Record<string, unknown>
@@ -70,7 +114,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ modu
   if (search && module.searchField) query = query.ilike(module.searchField, `%${search.replace(/[%_,]/g, '')}%`)
   const { data, error: queryError } = await query
   if (queryError) return error('Không thể tải dữ liệu.', 503)
-  return NextResponse.json({ items: data ?? [], role: context.role })
+  let items = data ?? []
+  if (key === 'products' && items.length) {
+    const { data: imageRows, error: imageError } = await client
+      .from('product_images')
+      .select('product_id,file_path,sort_order')
+      .in('product_id', items.map((item: Record<string, unknown>) => String(item.id)))
+      .order('sort_order')
+    if (imageError) return error('Không thể tải thư viện ảnh của sản phẩm.', 503)
+    const imagesByProduct = new Map<string, string[]>()
+    for (const image of imageRows ?? []) {
+      const paths = imagesByProduct.get(image.product_id) ?? []
+      paths.push(image.file_path)
+      imagesByProduct.set(image.product_id, paths)
+    }
+    items = items.map((item: Record<string, unknown>) => ({ ...item, gallery_images: imagesByProduct.get(String(item.id)) ?? [] }))
+  }
+  return NextResponse.json({ items, role: context.role })
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ module: string }> }) {
@@ -82,12 +142,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   if (module.createRoles && !module.createRoles.includes(context.role)) return error('Không có quyền tạo nội dung.', 403)
   let body: unknown
   try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
-  const parsed = z.object({ values: z.record(z.string(), z.unknown()) }).safeParse(body)
-  if (!parsed.success) return error('Dữ liệu không hợp lệ.', 400)
+  const parsed = z.object({ values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional() }).safeParse(body)
+  if (!parsed.success || (key !== 'products' && parsed.data?.galleryImages !== undefined)) return error('Dữ liệu không hợp lệ.', 400)
   const values = normalizeAdminValues(parsed.data.values, module.fields)
   if (!values) return error('Kiểm tra lại các trường bắt buộc và định dạng dữ liệu.', 400)
   const { data, error: writeError } = await context.client.from(module.table).insert(values).select().single()
   if (writeError) return error('Không thể lưu thay đổi. Hãy kiểm tra dữ liệu và các liên kết liên quan.', 400)
+  if (key === 'products' && parsed.data.galleryImages !== undefined) {
+    const saved = await replaceProductImages(context.client, String(data.id), parsed.data.galleryImages, String(values.name ?? 'Sản phẩm'))
+    if (!saved) {
+      await context.client.from('products').delete().eq('id', data.id)
+      return error('Không thể lưu ảnh sản phẩm. Vui lòng kiểm tra các ảnh đã chọn rồi thử lại.', 400)
+    }
+  }
   await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'create', entity_type: key, entity_id: data[module.primaryKey] ?? null, details: { fields: Object.keys(values) } })
   return NextResponse.json({ item: data }, { status: 201 })
 }
@@ -100,8 +167,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ mo
   if (!isSameOrigin(request)) return error('Yêu cầu không hợp lệ.', 403)
   let body: unknown
   try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
-  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]), values: z.record(z.string(), z.unknown()) }).safeParse(body)
-  if (!parsed.success) return error('Dữ liệu không hợp lệ.', 400)
+  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]), values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional() }).safeParse(body)
+  if (!parsed.success || (key !== 'products' && parsed.data?.galleryImages !== undefined)) return error('Dữ liệu không hợp lệ.', 400)
   const values = normalizeAdminValues(parsed.data.values, module.fields)
   if (!values || Object.keys(values).length === 0) return error('Không có thay đổi hợp lệ.', 400)
   if ('updated_at' in Object(values)) values.updated_at = new Date().toISOString()
@@ -116,6 +183,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ mo
   const versionedModules = ['products', 'categories', 'brands', 'posts', 'pages', 'banners', 'home_sections', 'collections', 'projects', 'showrooms']
   const details = versionedModules.includes(key) ? { before, after: data } : { fields: Object.keys(values) }
   await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'update', entity_type: key, entity_id: data[module.primaryKey] ?? null, details })
+  if (key === 'products' && parsed.data.galleryImages !== undefined) {
+    const saved = await replaceProductImages(context.client, String(data.id), parsed.data.galleryImages, String(values.name ?? before.name ?? 'Sản phẩm'))
+    if (!saved) return error('Thông tin sản phẩm đã lưu nhưng chưa cập nhật được thư viện ảnh. Hãy mở lại sản phẩm và thử lưu ảnh lần nữa.', 503)
+  }
   return NextResponse.json({ item: data })
 }
 
