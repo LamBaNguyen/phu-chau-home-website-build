@@ -18,7 +18,7 @@ const labels: Record<string, { description: string; icon: typeof Boxes }> = {
 
 export function AdminWorkspace() {
   const { data: session, isLoading: sessionLoading, mutate: refreshSession } = useSWR<Session>('/api/admin/session', fetcher, { revalidateOnFocus: false })
-  const [active, setActive] = useState('products')
+  const [active, setActive] = useState('dashboard')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<RecordItem | null | undefined>(undefined)
@@ -35,15 +35,32 @@ export function AdminWorkspace() {
   async function finishSignIn(email: string, password: string) {
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) return 'Không thể đăng nhập. Hãy kiểm tra thông tin hoặc xác nhận email.'
-    const response = await fetch('/api/admin/session', { credentials: 'same-origin' })
-    const result = await response.json() as Session
-    if (result.needsBootstrap && result.canBootstrap) {
-      const bootstrap = await fetch('/api/admin/bootstrap', { method: 'POST', credentials: 'same-origin' })
-      if (!bootstrap.ok) return 'Đăng nhập thành công, nhưng chưa thể kích hoạt quyền quản trị ban đầu.'
+    if (error) {
+      if (error.status === 429) return 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ một chút rồi thử lại.'
+      if (error.message.toLowerCase().includes('email not confirmed')) return 'Email chưa được xác nhận. Hãy xác nhận email rồi thử đăng nhập lại.'
+      return 'Không thể đăng nhập. Hãy kiểm tra email và mật khẩu.'
     }
-    await refreshSession()
-    return ''
+
+    try {
+      const response = await fetch('/api/admin/session', { credentials: 'same-origin' })
+      const result = await response.json() as Session
+      if (result.authenticated) {
+        await refreshSession()
+        return ''
+      }
+      if (result.needsBootstrap && result.canBootstrap) {
+        const bootstrap = await fetch('/api/admin/bootstrap', { method: 'POST', credentials: 'same-origin' })
+        if (!bootstrap.ok) return 'Đăng nhập thành công, nhưng chưa thể kích hoạt quyền quản trị ban đầu.'
+        await refreshSession()
+        return ''
+      }
+      await refreshSession()
+      return response.status >= 500
+        ? 'Đăng nhập thành công, nhưng chưa thể kiểm tra quyền quản trị lúc này.'
+        : 'Đăng nhập thành công, nhưng tài khoản này chưa được cấp quyền quản trị. Hãy liên hệ chủ sở hữu website.'
+    } catch {
+      return 'Đăng nhập thành công, nhưng chưa thể kiểm tra quyền quản trị lúc này.'
+    }
   }
 
   async function signOut() {
@@ -55,19 +72,20 @@ export function AdminWorkspace() {
   if (!session.authenticated) return <AdminLogin canBootstrap={Boolean(session.canBootstrap)} onSignIn={finishSignIn} />
 
   return <main className="admin-layout">
-    <aside className={`admin-sidebar ${navOpen ? 'is-open' : ''}`}>
+    <aside id="admin-sidebar" aria-label="Điều hướng quản trị" className={`admin-sidebar ${navOpen ? 'is-open' : ''}`}>
       <a className="admin-brand" href="/admin" aria-label="Phú Châu Home - Trang quản trị"><BrandLogo className="brand-logo-admin" alt="" /></a>
       <div className="admin-nav-label">KHÔNG GIAN LÀM VIỆC</div>
-      <button className={`admin-nav-item ${active === 'dashboard' ? 'active' : ''}`} onClick={() => { setActive('dashboard'); setNavOpen(false); setEditing(undefined) }}><LayoutDashboard size={17} /> Tổng quan</button>
+      <button type="button" className={`admin-nav-item ${active === 'dashboard' ? 'active' : ''}`} aria-current={active === 'dashboard' ? 'page' : undefined} onClick={() => { setActive('dashboard'); setNavOpen(false); setEditing(undefined) }}><LayoutDashboard size={17} /> Tổng quan</button>
       <div className="admin-nav-label">NỘI DUNG WEBSITE</div>
       <nav className="admin-nav" aria-label="Quản trị nội dung">
-        {visibleModules.map((item) => { const Icon = labels[item.key]?.icon ?? FileText; return <button className={`admin-nav-item ${active === item.key ? 'active' : ''}`} key={item.key} onClick={() => { setActive(item.key); setNavOpen(false); setEditing(undefined) }}><Icon size={17} /><span>{item.title}</span></button> })}
-        {role !== 'editor' && <button className={`admin-nav-item ${active === 'team' ? 'active' : ''}`} onClick={() => { setActive('team'); setNavOpen(false) }}><CircleUserRound size={17} /><span>Quản trị viên</span></button>}
+        {visibleModules.map((item) => { const Icon = labels[item.key]?.icon ?? FileText; return <button type="button" className={`admin-nav-item ${active === item.key ? 'active' : ''}`} aria-current={active === item.key ? 'page' : undefined} key={item.key} onClick={() => { setActive(item.key); setNavOpen(false); setEditing(undefined) }}><Icon size={17} /><span>{item.title}</span></button> })}
+        {role !== 'editor' && <button type="button" className={`admin-nav-item ${active === 'team' ? 'active' : ''}`} aria-current={active === 'team' ? 'page' : undefined} onClick={() => { setActive('team'); setNavOpen(false) }}><CircleUserRound size={17} /><span>Quản trị viên</span></button>}
       </nav>
       <div className="admin-sidebar-bottom"><a href="/" target="_blank" rel="noreferrer">Mở website <ArrowUpRight size={14} /></a><button onClick={signOut}><LogOut size={16} /> Đăng xuất</button></div>
     </aside>
+    {navOpen && <button type="button" className="admin-sidebar-backdrop" aria-label="Đóng menu" onClick={() => setNavOpen(false)} />}
     <div className="admin-main">
-      <header className="admin-topbar"><button className="admin-menu-toggle" onClick={() => setNavOpen(!navOpen)} aria-label="Mở menu"><Menu size={20} /></button><div><span className="admin-overline">PHÚ CHÂU HOME <span>/</span> QUẢN TRỊ</span><strong>{active === 'team' ? 'Quản trị viên' : currentModule?.title ?? 'Tổng quan'}</strong></div><div className="admin-user"><span>{session.user?.email?.slice(0, 1).toUpperCase() ?? 'P'}</span><div><strong>{session.user?.email}</strong><small>{role === 'owner' ? 'Chủ sở hữu' : role === 'admin' ? 'Quản trị viên' : 'Biên tập viên'}</small></div><ChevronDown size={14} /></div></header>
+      <header className="admin-topbar"><button type="button" className="admin-menu-toggle" onClick={() => setNavOpen(!navOpen)} aria-label={navOpen ? 'Đóng menu' : 'Mở menu'} aria-expanded={navOpen} aria-controls="admin-sidebar"><Menu size={20} /></button><div><span className="admin-overline">PHÚ CHÂU HOME <span>/</span> QUẢN TRỊ</span><strong>{active === 'team' ? 'Quản trị viên' : currentModule?.title ?? 'Tổng quan'}</strong></div><div className="admin-user"><span>{session.user?.email?.slice(0, 1).toUpperCase() ?? 'P'}</span><div><strong>{session.user?.email}</strong><small>{role === 'owner' ? 'Chủ sở hữu' : role === 'admin' ? 'Quản trị viên' : 'Biên tập viên'}</small></div><ChevronDown size={14} /></div></header>
       <section className="admin-content">
         {active === 'team' ? <TeamPanel role={role!} /> : active === 'dashboard' ? <DashboardOverview role={role!} onNavigate={setActive} /> : <>
           <div className="admin-page-heading"><div><p className="admin-eyebrow">BẢNG ĐIỀU KHIỂN NỘI DUNG</p><h1>{currentModule.title}</h1><p>{labels[active]?.description}</p></div>{!currentModule.readOnly && <button className="admin-primary" onClick={() => setEditing(null)}><Plus size={16} /> Thêm {currentModule.singular}</button>}</div>
@@ -113,14 +131,28 @@ function AdminLogin({ canBootstrap, onSignIn }: { canBootstrap: boolean; onSignI
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState('')
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setFeedback('')
-    if (creating) {
-      const response = await fetch('/api/admin/bootstrap-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) })
-      const result = await response.json(); setFeedback(response.ok ? result.message : result.error ?? 'Không thể tạo tài khoản.')
-    } else setFeedback(await onSignIn(email, password))
-    setBusy(false)
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setFeedback('')
+    try {
+      if (creating) {
+        const response = await fetch('/api/admin/bootstrap-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) })
+        const result = await response.json()
+        setFeedback(response.ok ? result.message : result.error ?? 'Không thể tạo tài khoản.')
+        if (response.ok) setPassword('')
+      } else {
+        const result = await onSignIn(email, password)
+        setFeedback(result)
+        if (!result) setPassword('')
+      }
+    } catch {
+      setFeedback('Không thể kết nối đến máy chủ. Vui lòng thử lại.')
+    } finally {
+      setBusy(false)
+    }
   }
-  return <main className="admin-login-page"><div className="admin-login-photo" style={{ backgroundImage: `linear-gradient(0deg, rgb(24 69 96 / 82%), rgb(24 69 96 / 10%)), url("${siteAssetUrl('phu-chau-hero.png')}")` }} aria-hidden="true"><div><BrandLogo className="brand-logo-login" alt="" /><h1>Quản trị<br />nội dung website.</h1><span>Không gian điều hành · Nội bộ</span></div></div><section className="admin-login-panel"><div className="admin-login-card"><a href="/" className="admin-login-back">← Trở về website</a><p className="admin-eyebrow">KHÔNG GIAN NỘI BỘ</p><h2>{creating ? 'Thiết lập chủ sở hữu' : 'Chào mừng trở lại'}</h2><p>{creating ? 'Tạo tài khoản bằng email chủ sở hữu đã được cấu hình. Quyền được kích hoạt sau khi xác nhận email.' : 'Đăng nhập để quản lý sản phẩm, câu chuyện và trải nghiệm Phú Châu Home.'}</p><form onSubmit={submit}><label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Mật khẩu<input type="password" autoComplete={creating ? 'new-password' : 'current-password'} required minLength={creating ? 12 : 1} value={password} onChange={(event) => setPassword(event.target.value)} /></label><button className="admin-primary" type="submit" disabled={busy}>{busy ? 'Đang xử lý...' : creating ? 'Tạo tài khoản chủ sở hữu' : 'Đăng nhập'}</button></form>{feedback && <p className="admin-login-feedback" role="status">{feedback}</p>}{canBootstrap && <button className="admin-text-action" onClick={() => { setCreating(!creating); setFeedback('') }}>{creating ? 'Đã có tài khoản? Đăng nhập' : 'Thiết lập quản trị viên đầu tiên'}</button>}<small className="admin-login-security">Truy cập được bảo vệ bằng xác thực Supabase và phân quyền máy chủ.</small></div></section></main>
+  return <main className="admin-login-page"><div className="admin-login-photo" style={{ backgroundImage: `linear-gradient(0deg, rgb(24 69 96 / 82%), rgb(24 69 96 / 10%)), url("${siteAssetUrl('phu-chau-hero.png')}")` }} aria-hidden="true"><div><BrandLogo className="brand-logo-login" alt="" /><h1>Quản trị<br />nội dung website.</h1><span>Không gian điều hành · Nội bộ</span></div></div><section className="admin-login-panel"><div className="admin-login-card"><a href="/" className="admin-login-back">← Trở về website</a><p className="admin-eyebrow">KHÔNG GIAN NỘI BỘ</p><h2>{creating ? 'Thiết lập chủ sở hữu' : 'Chào mừng trở lại'}</h2><p>{creating ? 'Tạo tài khoản bằng email chủ sở hữu đã được cấu hình. Quyền được kích hoạt sau khi xác nhận email.' : 'Đăng nhập để quản lý sản phẩm, câu chuyện và trải nghiệm Phú Châu Home.'}</p><form onSubmit={submit}><label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Mật khẩu<input type="password" autoComplete={creating ? 'new-password' : 'current-password'} required minLength={creating ? 12 : 1} value={password} onChange={(event) => setPassword(event.target.value)} /></label><button className="admin-primary" type="submit" disabled={busy}>{busy ? 'Đang xử lý...' : creating ? 'Tạo tài khoản chủ sở hữu' : 'Đăng nhập'}</button></form>{feedback && <p className="admin-login-feedback" role="status" aria-live="polite">{feedback}</p>}{canBootstrap && <button className="admin-text-action" onClick={() => { setCreating(!creating); setFeedback('') }}>{creating ? 'Đã có tài khoản? Đăng nhập' : 'Thiết lập quản trị viên đầu tiên'}</button>}<small className="admin-login-security">Truy cập được bảo vệ bằng xác thực Supabase và phân quyền máy chủ.</small></div></section></main>
 }
 
 function RecordEditor({ moduleKey, fields, item, primaryKey, role, onClose, onSaved }: { moduleKey: string; fields: AdminField[]; item: RecordItem | null; primaryKey: string; role: string; onClose: () => void; onSaved: () => Promise<void> }) {
