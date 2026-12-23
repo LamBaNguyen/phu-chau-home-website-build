@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { siteAssetUrl } from '@/lib/catalog'
 import { ProductComparisonProvider } from '@/components/storefront/product-comparison-provider'
+import { ImageCopyGuard } from '@/components/storefront/image-copy-guard'
 
 const beVietnamPro = Be_Vietnam_Pro({ weight: ['400', '500', '600', '700'], subsets: ['latin', 'vietnamese'], variable: '--font-be-vietnam-pro', display: 'swap' })
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="vi" className="bg-background">
       <body className={`${beVietnamPro.variable} font-sans antialiased`}>
         <ProductComparisonProvider>{children}</ProductComparisonProvider>
+        <ImageCopyGuard />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
