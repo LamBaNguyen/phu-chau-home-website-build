@@ -17,6 +17,31 @@ function withRecordKey(query: any, values: Record<string, string>) {
   return Object.entries(values).reduce((current, [field, value]) => current.eq(field, value), query)
 }
 
+async function getProductTypeCategoryIds(client: any) {
+  const { data: roots, error: rootsError } = await client.from('categories').select('id').is('parent_id', null)
+  if (rootsError) return null
+  const rootIds = (roots ?? []).map((root: { id: string }) => root.id)
+  if (!rootIds.length) return []
+  const { data: types, error: typesError } = await client.from('categories').select('id').in('parent_id', rootIds)
+  return typesError ? null : (types ?? []).map((category: { id: string }) => category.id)
+}
+
+async function replaceProductType(client: any, productId: string, categoryId: string) {
+  const categoryIds = await getProductTypeCategoryIds(client)
+  if (!categoryIds || !categoryIds.includes(categoryId)) return false
+  const { data: currentRows, error: readError } = await client.from('product_categories').select('category_id').eq('product_id', productId).in('category_id', categoryIds)
+  if (readError) return false
+  const previousIds = [...new Set((currentRows ?? []).map((row: { category_id: string }) => row.category_id))]
+  const { error: deleteError } = await client.from('product_categories').delete().eq('product_id', productId).in('category_id', categoryIds)
+  if (deleteError) return false
+  const { error: insertError } = await client.from('product_categories').insert({ product_id: productId, category_id: categoryId })
+  if (insertError) {
+    if (previousIds.length) await client.from('product_categories').insert(previousIds.map((previousId) => ({ product_id: productId, category_id: previousId })))
+    return false
+  }
+  return true
+}
+
 async function replaceProductImages(client: any, productId: string, paths: string[], productName: string) {
   const { data: previousImages, error: readError } = await client
     .from('product_images')
@@ -128,7 +153,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ modu
       paths.push(image.file_path)
       imagesByProduct.set(image.product_id, paths)
     }
-    items = items.map((item: Record<string, unknown>) => ({ ...item, gallery_images: imagesByProduct.get(String(item.id)) ?? [] }))
+    const typeCategoryIds = await getProductTypeCategoryIds(client)
+    if (typeCategoryIds === null) return error('Không thể tải loại sản phẩm.', 503)
+    const typeByProduct = new Map<string, string>()
+    if (typeCategoryIds.length) {
+      const { data: typeRows, error: typeError } = await client.from('product_categories').select('product_id,category_id').in('product_id', items.map((item: Record<string, unknown>) => String(item.id))).in('category_id', typeCategoryIds)
+      if (typeError) return error('Không thể tải loại sản phẩm.', 503)
+      for (const row of typeRows ?? []) if (!typeByProduct.has(row.product_id)) typeByProduct.set(row.product_id, row.category_id)
+    }
+    items = items.map((item: Record<string, unknown>) => ({ ...item, gallery_images: imagesByProduct.get(String(item.id)) ?? [], product_type_id: typeByProduct.get(String(item.id)) ?? '' }))
   }
   return NextResponse.json({ items, role: context.role })
 }
@@ -142,8 +175,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   if (module.createRoles && !module.createRoles.includes(context.role)) return error('Không có quyền tạo nội dung.', 403)
   let body: unknown
   try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
-  const parsed = z.object({ values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional() }).safeParse(body)
-  if (!parsed.success || (key !== 'products' && parsed.data?.galleryImages !== undefined)) return error('Dữ liệu không hợp lệ.', 400)
+  const parsed = z.object({ values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional(), productTypeId: z.string().uuid().optional() }).safeParse(body)
+  if (!parsed.success || (key !== 'products' && (parsed.data?.galleryImages !== undefined || parsed.data?.productTypeId !== undefined))) return error('Dữ liệu không hợp lệ.', 400)
+  if (key === 'products' && !parsed.data.productTypeId) return error('Vui lòng chọn loại sản phẩm hợp lệ.', 400)
   const values = normalizeAdminValues(parsed.data.values, module.fields)
   if (!values) return error('Kiểm tra lại các trường bắt buộc và định dạng dữ liệu.', 400)
   const { data, error: writeError } = await context.client.from(module.table).insert(values).select().single()
@@ -155,7 +189,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
       return error('Không thể lưu ảnh sản phẩm. Vui lòng kiểm tra các ảnh đã chọn rồi thử lại.', 400)
     }
   }
-  await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'create', entity_type: key, entity_id: data[module.primaryKey] ?? null, details: { fields: Object.keys(values) } })
+  if (key === 'products' && parsed.data.productTypeId) {
+    const savedType = await replaceProductType(context.client, String(data.id), parsed.data.productTypeId)
+    if (!savedType) {
+      await context.client.from('products').delete().eq('id', data.id)
+      return error('Không thể gán loại sản phẩm. Hãy chọn một loại hợp lệ rồi thử lại.', 400)
+    }
+  }
+  await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'create', entity_type: key, entity_id: data[module.primaryKey] ?? null, details: { fields: [...Object.keys(values), ...(key === 'products' ? ['product_type_id'] : [])] } })
   return NextResponse.json({ item: data }, { status: 201 })
 }
 
@@ -167,8 +208,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ mo
   if (!isSameOrigin(request)) return error('Yêu cầu không hợp lệ.', 403)
   let body: unknown
   try { body = await request.json() } catch { return error('Dữ liệu không hợp lệ.', 400) }
-  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]), values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional() }).safeParse(body)
-  if (!parsed.success || (key !== 'products' && parsed.data?.galleryImages !== undefined)) return error('Dữ liệu không hợp lệ.', 400)
+  const parsed = z.object({ id: z.union([z.string().uuid(), z.string().min(1).max(100)]), values: z.record(z.string(), z.unknown()), galleryImages: z.array(z.string().min(1).max(1000)).max(40).optional(), productTypeId: z.string().uuid().optional() }).safeParse(body)
+  if (!parsed.success || (key !== 'products' && (parsed.data?.galleryImages !== undefined || parsed.data?.productTypeId !== undefined))) return error('Dữ liệu không hợp lệ.', 400)
+  if (key === 'products' && !parsed.data.productTypeId) return error('Vui lòng chọn loại sản phẩm hợp lệ.', 400)
   const values = normalizeAdminValues(parsed.data.values, module.fields)
   if (!values || Object.keys(values).length === 0) return error('Không có thay đổi hợp lệ.', 400)
   if ('updated_at' in Object(values)) values.updated_at = new Date().toISOString()
@@ -180,6 +222,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ mo
   if (!before) return error('Không tìm thấy nội dung cần cập nhật.', 404)
   const { data, error: writeError } = await withRecordKey(context.client.from(module.table).update(values), keyValues).select().maybeSingle()
   if (writeError || !data) return error('Không thể lưu thay đổi. Hãy kiểm tra dữ liệu và các liên kết liên quan.', 400)
+  if (key === 'products' && parsed.data.productTypeId && !await replaceProductType(context.client, String(data.id), parsed.data.productTypeId)) return error('Thông tin sản phẩm đã lưu nhưng chưa cập nhật được loại sản phẩm. Hãy mở lại sản phẩm và thử lưu lại.', 503)
   const versionedModules = ['products', 'categories', 'brands', 'posts', 'pages', 'banners', 'home_sections', 'collections', 'projects', 'showrooms']
   const details = versionedModules.includes(key) ? { before, after: data } : { fields: Object.keys(values) }
   await context.client.from('activity_logs').insert({ actor_id: context.user.id, action: 'update', entity_type: key, entity_id: data[module.primaryKey] ?? null, details })
