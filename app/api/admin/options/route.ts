@@ -9,7 +9,18 @@ export async function GET(request: Request) {
   const context = await getAdminContext()
   if (!context) return NextResponse.json({ error: 'Không có quyền truy cập.' }, { status: 403 })
   const url = new URL(request.url)
-  const resource = resources[url.searchParams.get('resource') || '']
+  const resourceKey = url.searchParams.get('resource') || ''
+  if (resourceKey === 'product_types') {
+    const { data: roots, error: rootsError } = await context.client.from('categories').select('id,name').is('parent_id', null).order('name').limit(500)
+    if (rootsError) return NextResponse.json({ error: 'Không thể tải danh sách loại sản phẩm.' }, { status: 503 })
+    const rootIds = (roots ?? []).map((root: { id: string }) => root.id)
+    if (!rootIds.length) return NextResponse.json({ items: [] })
+    const { data: children, error: childrenError } = await context.client.from('categories').select('id,name,parent_id').in('parent_id', rootIds).order('name').limit(500)
+    if (childrenError) return NextResponse.json({ error: 'Không thể tải danh sách loại sản phẩm.' }, { status: 503 })
+    const rootNames = new Map((roots ?? []).map((root: { id: string; name: string }) => [root.id, root.name]))
+    return NextResponse.json({ items: (children ?? []).map((category: { id: string; name: string; parent_id: string }) => ({ id: category.id, label: `${rootNames.get(category.parent_id)} · ${category.name}` })) })
+  }
+  const resource = resources[resourceKey]
   if (!resource) return NextResponse.json({ error: 'Danh mục liên kết không hợp lệ.' }, { status: 400 })
   const q = (url.searchParams.get('q') || '').trim().slice(0, 100).replace(/[%_,().]/g, '')
   let query = context.client.from(resource.table).select(`${resource.id},${resource.label}`).order(resource.label, { ascending: true }).limit(500)
