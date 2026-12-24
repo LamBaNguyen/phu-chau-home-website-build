@@ -21,9 +21,16 @@
 .product-detail-copy { padding-top: 10px; }
 .back-link { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 35px; color: var(--gray); font-size: 12px; }
 .back-link svg { width: 13px; }
-.product-detail-brand { display: block; margin-bottom: 12px; color: var(--champagne); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.product-detail-copy .product-detail-brand { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 10px; border: 1px solid var(--border); color: var(--champagne); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; transition: border-color .2s; }
+.product-detail-copy .product-detail-brand:hover { border-color: var(--champagne); }
 .product-detail-copy .eyebrow { margin-bottom: 10px; }
 .product-detail-copy h1 { margin: 0; font-size: clamp(32px, 4vw, 47px); font-weight: 400; letter-spacing: -.045em; line-height: 1.25; }
+.product-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.product-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.product-detail-actions .product-compare-button { margin-top: 0; }
+.product-detail-actions .product-zalo { margin: 0; }
+.product-detail-copy > .quote-panel { margin-top: 16px; }
+.product-detail-copy > .back-link { margin: 26px 0 0; }
 .product-sku { margin: 12px 0; color: var(--gray); font-size: 12px; }
 .product-sku strong { margin-left: 8px; color: var(--brown); font-weight: 500; }
 .product-short-description { margin: 17px 0 24px; color: var(--gray); font-size: 14px; line-height: 1.85; }
