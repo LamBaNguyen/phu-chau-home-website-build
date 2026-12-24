@@ -1,9 +1,9 @@
-.product-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.product-compare-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 0 9px; border: 1px solid var(--border); background: var(--white); color: var(--brown); font-size: 11px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.product-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.product-compare-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 0 9px; border: 1px solid var(--border); background: var(--white); color: var(--brown); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .product-compare-button svg { width: 14px; height: 14px; }
 .product-compare-button:hover, .product-compare-button[aria-pressed="true"] { border-color: var(--primary); background: var(--secondary); color: var(--primary); }
 .product-compare-button:disabled { color: var(--gray); cursor: not-allowed; opacity: .7; }
-.product-detail-copy > .product-compare-button { min-height: 42px; margin-top: 12px; padding-inline: 15px; font-size: 12px; }
+.product-detail-copy .product-compare-button { min-height: 42px; padding-inline: 15px; font-size: 12px; }
 .product-compare-button:focus-visible, .compare-tray button:focus-visible, .compare-tray a:focus-visible, .comparison-page button:focus-visible, .comparison-page a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 
 .compare-tray { position: fixed; z-index: 50; right: 50%; bottom: 94px; width: min(920px, calc(100vw - 36px)); transform: translateX(50%); border: 1px solid var(--border); background: var(--white); box-shadow: 0 12px 34px rgba(28,82,119,.16); }

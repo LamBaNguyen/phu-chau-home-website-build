@@ -2,13 +2,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Product } from '@/lib/catalog'
-import { publicImageUrl } from '@/lib/catalog'
+import { formatReferencePrice, publicImageUrl } from '@/lib/catalog'
 import type { ProductComparisonType } from '@/lib/product-comparison'
 import { ProductCompareButton } from '@/components/storefront/product-comparison-provider'
 
 export function ProductCard({ product, client, comparisonTypes }: { product: Product; client: SupabaseClient; comparisonTypes: ProductComparisonType[] }) {
   const imageUrl = publicImageUrl(client, product.main_image_path)
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands
+  const referencePrice = formatReferencePrice(product.price)
   return (
     <article className="product-card">
       <Link className="product-image" href={`/san-pham/${product.slug}`} aria-label={`Xem ${product.name}`}>
@@ -19,8 +20,12 @@ export function ProductCard({ product, client, comparisonTypes }: { product: Pro
         <span className="product-brand">{brand?.name ?? ''}</span>
         <h3><Link href={`/san-pham/${product.slug}`}>{product.name}</Link></h3>
         <p>{product.short_description || 'Khám phá chi tiết và nhận tư vấn phù hợp cho không gian của bạn.'}</p>
+        <div className="product-card-price">
+          <span>Giá thị trường</span>
+          <strong>{referencePrice ?? 'Liên hệ báo giá'}</strong>
+        </div>
         <div className="product-card-actions">
-          <Link className="product-quote" href={`/san-pham/${product.slug}`}>Liên hệ báo giá <span aria-hidden="true">↗</span></Link>
+          <Link className="product-quote" href={`/san-pham/${product.slug}`}>Chi tiết <span aria-hidden="true">↗</span></Link>
           <ProductCompareButton product={{ id: product.id, name: product.name, slug: product.slug, imageUrl, brand: brand?.name ?? null, sku: product.sku, shortDescription: product.short_description, types: comparisonTypes }} />
         </div>
       </div>
