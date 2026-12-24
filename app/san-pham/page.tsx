@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/storefront/site-header'
 import { SiteFooter } from '@/components/storefront/site-footer'
 import { ProductCard } from '@/components/storefront/product-card'
 import { BrandLogo } from '@/components/storefront/brand-logo'
+import { CatalogFilterToolbar, type CatalogActiveFilter } from '@/components/storefront/catalog-filter-toolbar'
 import { mapProductComparisonTypes } from '@/lib/product-comparison'
 
 export const metadata: Metadata = {
@@ -110,39 +111,63 @@ export default async function ProductListingPage({ searchParams }: { searchParam
   const total = count ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const filterPath = activeCategory ? `/danh-muc/${activeCategory.slug}` : '/san-pham'
-  const pageUrl = (targetPage: number) => {
-    const url = new URL(filterPath, 'https://phuchauhome.vn')
-    if (query) url.searchParams.set('q', query)
-    if (param('brand')) url.searchParams.set('brand', param('brand'))
-    if (activeType) url.searchParams.set('type', activeType.slug)
-    if (param('sort')) url.searchParams.set('sort', param('sort'))
-    if (param('new') === '1') url.searchParams.set('new', '1')
-    if (param('featured') === '1') url.searchParams.set('featured', '1')
-    for (const attribute of selectedAttributes) url.searchParams.set(`attr_${attribute.id}`, attribute.value)
-    if (targetPage > 1) url.searchParams.set('page', String(targetPage))
-    return `${url.pathname}${url.search}`
+  const brandValue = activeBrand?.slug ?? ''
+  const typeValue = activeType?.slug ?? ''
+  const attributeValues = Object.fromEntries(selectedAttributes.map((attribute) => [String(attribute.id), attribute.value]))
+  const catalogHref = (changes: Record<string, string | null> = {}, targetPage = 1) => {
+    const entries = new Map<string, string>()
+    if (query) entries.set('q', query)
+    if (brandValue) entries.set('brand', brandValue)
+    if (typeValue) entries.set('type', typeValue)
+    if (sort !== 'recent') entries.set('sort', sort)
+    if (param('new') === '1') entries.set('new', '1')
+    if (param('featured') === '1') entries.set('featured', '1')
+    for (const [id, value] of Object.entries(attributeValues)) entries.set(`attr_${id}`, value)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) entries.set(key, value)
+      else entries.delete(key)
+    }
+    if (targetPage > 1) entries.set('page', String(targetPage))
+    const search = new URLSearchParams([...entries]).toString()
+    return search ? `${filterPath}?${search}` : filterPath
   }
+  const pageUrl = (targetPage: number) => catalogHref({}, targetPage)
+  const clearFiltersHref = catalogHref({ brand: null, type: null, new: null, featured: null, ...Object.fromEntries(selectedAttributes.map((attribute) => [`attr_${attribute.id}`, null])) })
+  const activeFilters = ([
+    activeBrand ? { key: 'brand', label: `Thương hiệu: ${activeBrand.name}`, removeHref: catalogHref({ brand: null }) } : null,
+    activeType ? { key: 'type', label: `Loại sản phẩm: ${activeType.name}`, removeHref: catalogHref({ type: null }) } : null,
+    param('new') === '1' ? { key: 'new', label: 'Hàng mới về', removeHref: catalogHref({ new: null }) } : null,
+    param('featured') === '1' ? { key: 'featured', label: 'Hàng nổi bật', removeHref: catalogHref({ featured: null }) } : null,
+    ...selectedAttributes.map((attribute) => {
+      const meta = attributes.find((item) => item.id === attribute.id)
+      return { key: `attr_${attribute.id}`, label: `${meta?.name ?? 'Thông số'}: ${attribute.value}`, removeHref: catalogHref({ [`attr_${attribute.id}`]: null }) }
+    }),
+  ] as (CatalogActiveFilter | null)[]).filter((item): item is CatalogActiveFilter => item !== null)
+  const typeGroups = activeCategory
+    ? [{ label: null, options: typeCategories.map((item) => ({ slug: item.slug, name: item.name })) }]
+    : roots.map((root) => ({ label: root.name, options: allTypeCategories.filter((item) => item.parent_id === root.id).map((item) => ({ slug: item.slug, name: item.name })) })).filter((group) => group.options.length > 0)
+  const brandOptions = (brandResult.data ?? []).map((brand) => ({ slug: brand.slug, name: brand.name }))
 
   return <><SiteHeader categories={roots} phone={contact.phone} /><main className="catalog-page shell">
     <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><span>{activeCategory?.name || 'Tất cả sản phẩm'}</span></div>
     <div className="catalog-heading"><div><p className="eyebrow">DANH MỤC PHÚ CHÂU HOME</p><h1>{activeCategory?.name || 'Tất cả sản phẩm'}</h1><p>Khám phá danh mục được cập nhật trực tiếp từ Phú Châu Home.</p></div><span className="catalog-count">{total} sản phẩm</span></div>
     <nav className="catalog-filters" aria-label="Lọc theo danh mục"><Link className={!activeCategory ? 'active' : ''} href="/san-pham">Tất cả</Link>{roots.map((item) => <Link className={activeCategory?.id === item.id ? 'active' : ''} key={item.id} href={`/danh-muc/${item.slug}`}>{item.name}</Link>)}</nav>
-    <form className="catalog-filter-form" action={filterPath} method="get">
-      {query && <input type="hidden" name="q" value={query} />}
-      <label>Thương hiệu<select name="brand" defaultValue={param('brand')}><option value="">Tất cả thương hiệu</option>{(brandResult.data ?? []).map((brand) => <option value={brand.slug} key={brand.id}>{brand.name}</option>)}</select></label>
-      <label>Loại sản phẩm<select name="type" defaultValue={activeType?.slug ?? ''}><option value="">Tất cả loại</option>{activeCategory ? typeCategories.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>) : roots.map((root) => {
-        const options = allTypeCategories.filter((typeCategory) => typeCategory.parent_id === root.id)
-        return options.length ? <optgroup label={root.name} key={root.id}>{options.map((typeCategory) => <option value={typeCategory.slug} key={typeCategory.id}>{typeCategory.name}</option>)}</optgroup> : null
-      })}</select></label>
-      <label>Sắp xếp<select name="sort" defaultValue={sort}><option value="recent">Mới nhất</option><option value="name">Tên A–Z</option><option value="price">Giá thấp đến cao</option><option value="price-desc">Giá cao đến thấp</option></select></label>
-      <label className="catalog-new-filter"><input type="checkbox" name="new" value="1" defaultChecked={param('new') === '1'} /> Hàng mới về</label>
-      <label className="catalog-new-filter"><input type="checkbox" name="featured" value="1" defaultChecked={param('featured') === '1'} /> Hàng nổi bật</label>
-      {attributes.length > 0 && <details className="catalog-attribute-filter"><summary>Lọc theo thông số kỹ thuật</summary><div>{attributes.map((attribute) => <label key={attribute.id}>{attribute.name}{attribute.unit ? ` (${attribute.unit})` : ''}<input type="text" name={`attr_${attribute.id}`} maxLength={80} defaultValue={param(`attr_${attribute.id}`)} placeholder="Nhập giá trị chính xác" /></label>)}</div></details>}
-      <button className="button button-dark" type="submit">Áp dụng bộ lọc</button>
-    </form>
+    <CatalogFilterToolbar
+      action={filterPath}
+      query={query}
+      sort={sort}
+      brands={brandOptions}
+      brand={brandValue}
+      typeGroups={typeGroups}
+      typeValue={typeValue}
+      newChecked={param('new') === '1'}
+      featuredChecked={param('featured') === '1'}
+      attributes={attributes.map((attribute) => ({ id: String(attribute.id), name: attribute.name, unit: attribute.unit ?? null }))}
+      attributeValues={attributeValues}
+      activeFilters={activeFilters}
+      clearHref={clearFiltersHref}
+    />
     {query && <p className="search-context">Kết quả tìm kiếm theo tên hoặc mã sản phẩm cho <strong>“{query}”</strong></p>}
-    {activeType && <p className="search-context">Đang lọc theo loại sản phẩm: <strong>{activeType.name}</strong></p>}
-    {selectedAttributes.length > 0 && <p className="search-context">Đang lọc theo {selectedAttributes.map((item) => attributes.find((attribute) => attribute.id === item.id)?.name).filter(Boolean).join(', ')}</p>}
     {products.length ? <div className="product-grid listing-grid">{products.map((product) => <ProductCard key={product.id} product={product} client={supabase} comparisonTypes={comparisonTypesByProduct.get(product.id) ?? []} />)}</div> : <div className="catalog-empty"><BrandLogo className="empty-mark" alt="" /><h2>{query || param('brand') || activeType || param('new') || param('featured') || selectedAttributes.length ? 'Chưa tìm thấy sản phẩm phù hợp' : 'Danh mục đang được cập nhật'}</h2><p>{query || param('brand') || activeType || param('new') || param('featured') || selectedAttributes.length ? 'Thử thay đổi bộ lọc hoặc liên hệ để được hỗ trợ tìm sản phẩm.' : 'Sản phẩm sẽ xuất hiện tại đây khi được cập nhật từ hệ thống quản trị.'}</p><Link className="button button-dark" href="/lien-he">Nhờ tư vấn tìm sản phẩm</Link></div>}
     {pages > 1 && <nav className="catalog-pagination" aria-label="Phân trang"><Link aria-disabled={page <= 1} href={pageUrl(Math.max(1, page - 1))}>← Trước</Link><span>Trang {page} / {pages}</span><Link aria-disabled={page >= pages} href={pageUrl(Math.min(pages, page + 1))}>Tiếp →</Link></nav>}
   </main><SiteFooter phone={contact.phone} /></>

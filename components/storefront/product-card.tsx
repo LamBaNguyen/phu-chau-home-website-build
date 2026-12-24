@@ -21,7 +21,7 @@ export function ProductCard({ product, client, comparisonTypes }: { product: Pro
         <h3><Link href={`/san-pham/${product.slug}`}>{product.name}</Link></h3>
         <p>{product.short_description || 'Khám phá chi tiết và nhận tư vấn phù hợp cho không gian của bạn.'}</p>
         <div className="product-card-price">
-          <span>Giá tham khảo</span>
+          <span>Giá thị trường</span>
           <strong>{referencePrice ?? 'Liên hệ báo giá'}</strong>
         </div>
         <div className="product-card-actions">

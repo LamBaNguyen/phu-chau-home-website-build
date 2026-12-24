@@ -7,7 +7,7 @@ import { ProductComparisonView } from '@/components/storefront/product-compariso
 
 export const metadata: Metadata = {
   title: 'So sánh sản phẩm',
-  description: 'Đối chiếu giá tham khảo, thương hiệu và thông số sản phẩm tại Phú Châu Home.',
+  description: 'Đối chiếu giá thị trường, thương hiệu và thông số sản phẩm tại Phú Châu Home.',
 }
 
 export default async function ProductComparisonPage() {

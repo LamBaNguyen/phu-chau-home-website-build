@@ -115,7 +115,7 @@ export function ProductComparisonView() {
                 <ComparisonRow label="Loại sản phẩm" products={products} value={(product) => product.types.map((type) => type.name).join(', ') || 'Chưa cập nhật'} />
                 <ComparisonRow label="Thương hiệu" products={products} value={(product) => product.brand || 'Chưa cập nhật'} />
                 <ComparisonRow label="Mã sản phẩm" products={products} value={(product) => product.sku || 'Chưa cập nhật'} />
-                <ComparisonRow label="Giá tham khảo" products={products} value={(product) => formatPrice(product.price)} />
+                <ComparisonRow label="Giá thị trường" products={products} value={(product) => formatPrice(product.price)} />
                 <ComparisonRow label="Mô tả ngắn" products={products} value={(product) => product.shortDescription || 'Chưa cập nhật'} />
                 {attributeRows.length ? attributeRows.map((attribute) => (
                   <ComparisonRow key={attribute.name} label={attribute.name} products={products} value={(product) => {
