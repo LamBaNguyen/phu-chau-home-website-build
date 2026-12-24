@@ -62,6 +62,10 @@ export default async function ProductDetailPage({ params }: Props) {
   const contact = (contactResult.data?.setting_value ?? {}) as { phone?: string; zalo?: string }
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands
   const referencePrice = formatReferencePrice(product.price)
+  const description = product.sku?.startsWith('DEMO-') && product.description?.startsWith('Nội dung minh họa.')
+    ? 'Sản phẩm mẫu dùng để minh họa danh mục. Thông tin chi tiết sẽ được cập nhật khi có dữ liệu chính thức.'
+    : product.description || 'Vui lòng liên hệ để nhận thông tin chi tiết về sản phẩm.'
+  const descriptionLines = description.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
 
   return <><SiteHeader categories={categoriesResult.data ?? []} phone={contact.phone} /><main className="product-detail shell">
     <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><Link href="/san-pham">Sản phẩm</Link><span>/</span><span>{product.name}</span></div>
@@ -81,12 +85,24 @@ export default async function ProductDetailPage({ params }: Props) {
           <ProductCompareButton product={{ id: product.id, name: product.name, slug: product.slug, imageUrl: images[0]?.src ?? null, brand: brand?.name ?? null, sku: product.sku, shortDescription: product.short_description, types: comparisonTypes }} />
           {contact.zalo && <a className="zalo-link product-zalo" href={contact.zalo} target="_blank" rel="noreferrer">Tư vấn qua Zalo <ArrowUpRight aria-hidden="true" /></a>}
         </div>
-        {Array.isArray(product.features) && product.features.length > 0 && <div className="product-features"><h2>Điểm nổi bật</h2>{product.features.map((feature: unknown, index: number) => <p key={index}><Check aria-hidden="true" />{typeof feature === 'string' ? feature : JSON.stringify(feature)}</p>)}</div>}
-        {specifications.length > 0 && <section className="product-specifications"><h2>Thông số kỹ thuật</h2><dl>{specifications.map((item) => <div key={item.name}><dt>{item.name}</dt><dd>{item.value}{item.unit ? ` ${item.unit}` : ''}</dd></div>)}</dl></section>}
-        <div className="product-description"><h2>Thông tin sản phẩm</h2><p>{product.sku?.startsWith('DEMO-') && product.description?.startsWith('Nội dung minh họa.') ? 'Sản phẩm mẫu dùng để minh họa danh mục. Thông tin chi tiết sẽ được cập nhật khi có dữ liệu chính thức.' : product.description || 'Vui lòng liên hệ để nhận thông tin chi tiết về sản phẩm.'}</p>{product.installation_instructions && <><h3>Hướng dẫn lắp đặt</h3><p>{product.installation_instructions}</p></>}{product.warranty_information && <><h3>Thông tin bảo hành</h3><p>{product.warranty_information}</p></>}</div>
-        <Link className="back-link" href="/san-pham"><ArrowLeft aria-hidden="true" /> Quay lại danh mục</Link>
       </section>
     </div>
+    <section className="product-detail-info" aria-label="Thông tin sản phẩm">
+      {Array.isArray(product.features) && product.features.length > 0 && <div className="product-features"><h2>Điểm nổi bật</h2>{product.features.map((feature: unknown, index: number) => <p key={index}><Check aria-hidden="true" />{typeof feature === 'string' ? feature : JSON.stringify(feature)}</p>)}</div>}
+      {specifications.length > 0 && <section className="product-specifications"><h2>Thông số kỹ thuật</h2><dl>{specifications.map((item) => <div key={item.name}><dt>{item.name}</dt><dd>{item.value}{item.unit ? ` ${item.unit}` : ''}</dd></div>)}</dl></section>}
+      <div className="product-description">
+        <h2>Thông tin sản phẩm</h2>
+        {descriptionLines.length > 1 ? <ul className="product-info-list">{descriptionLines.map((line, index) => {
+          const separator = line.indexOf(': ')
+          const label = separator > 0 ? line.slice(0, separator) : null
+          const value = label ? line.slice(separator + 2) : line
+          return <li key={index}>{label && <strong>{label}</strong>}<span>{value}</span></li>
+        })}</ul> : <p>{description}</p>}
+        {product.installation_instructions && <><h3>Hướng dẫn lắp đặt</h3><p>{product.installation_instructions}</p></>}
+        {product.warranty_information && <><h3>Thông tin bảo hành</h3><p>{product.warranty_information}</p></>}
+      </div>
+    </section>
+    <Link className="back-link product-detail-back" href="/san-pham"><ArrowLeft aria-hidden="true" /> Quay lại danh mục</Link>
     {relatedProducts?.length ? <section className="section related-products"><div className="section-heading"><div><p className="eyebrow">CÓ THỂ BẠN QUAN TÂM</p><h2>Sản phẩm liên quan</h2></div></div><div className="product-grid">{relatedProductRows.map((item) => <ProductCard key={item.id} product={item} client={supabase} comparisonTypes={relatedComparisonTypesByProduct.get(item.id) ?? []} />)}</div></section> : null}
     <section className="detail-inquiry" id="tu-van"><div><p className="eyebrow">PHÚ CHÂU HOME</p><h2>Cần tư vấn thêm?</h2><p>Để lại thông tin để đội ngũ hỗ trợ bạn chọn đúng sản phẩm.</p></div><InquiryForm productId={product.id} productName={product.name} /></section>
   </main><SiteFooter phone={contact.phone} zalo={contact.zalo} /></>
