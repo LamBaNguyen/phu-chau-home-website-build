@@ -37,8 +37,15 @@ export type Product = {
   is_featured: boolean
   is_new_arrival: boolean
   is_best_selling: boolean
-  price?: number | null
+  price?: number | string | null
   brands?: { name: string; slug: string } | { name: string; slug: string }[] | null
+}
+
+export function formatReferencePrice(price?: number | string | null) {
+  if (price === null || price === undefined || price === '') return null
+  const amount = typeof price === 'number' ? price : Number(price)
+  if (!Number.isFinite(amount) || amount <= 0) return null
+  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount)
 }
 
 export function publicImageUrl(client: SupabaseClient, path?: string | null) {

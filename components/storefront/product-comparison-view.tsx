@@ -5,6 +5,7 @@ import Link from 'next/link'
 import useSWR from 'swr'
 import { ArrowLeftRight, ArrowUpRight, X } from 'lucide-react'
 import { useProductComparison } from '@/components/storefront/product-comparison-provider'
+import { formatReferencePrice } from '@/lib/catalog'
 import type { ProductComparisonType } from '@/lib/product-comparison'
 
 type ComparisonAttribute = { name: string; value: string; unit: string | null; sortOrder: number }
@@ -37,8 +38,7 @@ async function fetchComparison(url: string): Promise<ComparisonResponse> {
 }
 
 function formatPrice(price: number | null) {
-  if (price === null || !Number.isFinite(price)) return 'Liên hệ báo giá'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(price)
+  return formatReferencePrice(price) ?? 'Liên hệ báo giá'
 }
 
 export function ProductComparisonView() {
