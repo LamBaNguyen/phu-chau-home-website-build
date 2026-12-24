@@ -62,10 +62,10 @@ export default async function ProductDetailPage({ params }: Props) {
   const contact = (contactResult.data?.setting_value ?? {}) as { phone?: string; zalo?: string }
   const brand = Array.isArray(product.brands) ? product.brands[0] : product.brands
   const referencePrice = formatReferencePrice(product.price)
-  const description = product.sku?.startsWith('DEMO-') && product.description?.startsWith('Nội dung minh họa.')
+  const description: string = product.sku?.startsWith('DEMO-') && product.description?.startsWith('Nội dung minh họa.')
     ? 'Sản phẩm mẫu dùng để minh họa danh mục. Thông tin chi tiết sẽ được cập nhật khi có dữ liệu chính thức.'
-    : product.description || 'Vui lòng liên hệ để nhận thông tin chi tiết về sản phẩm.'
-  const descriptionLines = description.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    : (product.description as string | null) || 'Vui lòng liên hệ để nhận thông tin chi tiết về sản phẩm.'
+  const descriptionLines: string[] = description.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
 
   return <><SiteHeader categories={categoriesResult.data ?? []} phone={contact.phone} /><main className="product-detail shell">
     <div className="breadcrumb"><Link href="/">Trang chủ</Link><span>/</span><Link href="/san-pham">Sản phẩm</Link><span>/</span><span>{product.name}</span></div>
