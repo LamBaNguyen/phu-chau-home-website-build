@@ -164,9 +164,8 @@ img { display: block; }
 .product-detail-best-selling { display: inline-block; margin-bottom: 12px; }
 .product-copy { display: flex; flex: 1; flex-direction: column; padding: 17px 16px 18px; }
 .product-brand { display: block; min-height: 18px; margin-bottom: 7px; color: var(--champagne); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.product-copy h3 { display: -webkit-box; min-height: calc(1.55em * 3); margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.product-copy > p { display: -webkit-box; min-height: 40px; margin: 8px 0 13px; overflow: hidden; color: var(--gray); font-size: 12px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.product-card-price { display: flex; flex-direction: column; gap: 2px; margin-bottom: 13px; padding-top: 11px; border-top: 1px solid var(--border); }
+.product-copy h3 { display: -webkit-box; min-height: calc(1.55em * 2); margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.product-card-price { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 13px; padding-top: 11px; border-top: 1px solid var(--border); }
 .product-card-price span { color: var(--gray); font-size: 11px; line-height: 1.4; }
 .product-card-price strong { color: var(--brown); font-size: 15px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .product-quote { display: inline-flex; align-items: center; gap: 8px; color: var(--brown); font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -347,7 +346,6 @@ img { display: block; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .product-copy { padding: 12px 11px 14px; }
   .product-copy h3 { font-size: 13px; }
-  .product-copy > p { font-size: 11px; }
   .empty-featured { align-items: flex-start; flex-wrap: wrap; padding: 20px; }
   .empty-featured > a { width: 100%; margin: 0; }
   .editorial-section { grid-template-columns: 1fr; gap: 26px; padding-block: 72px; }
