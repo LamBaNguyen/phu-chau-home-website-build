@@ -718,7 +718,11 @@ img { display: block; }
 .content-richtext { max-width: 780px; margin: 20px auto 50px; color: var(--brown); font-size: 16px; line-height: 1.8; overflow-wrap: anywhere; }
 .content-richtext h2, .content-richtext h3, .content-richtext h4 { margin: 26px 0 9px; font-weight: 500; line-height: 1.35; }
 .content-richtext p { margin: 0 0 16px; }
-.content-richtext ul, .content-richtext ol { padding-left: 24px; }
+.content-richtext ul, .content-richtext ol { margin: 0 0 16px; padding-left: 24px; }
+.content-richtext ul { list-style: disc; }
+.content-richtext ol { list-style: decimal; }
+.content-richtext li { margin-bottom: 6px; }
+.content-richtext li::marker { color: var(--champagne); }
 .content-richtext blockquote { margin: 20px 0; padding: 4px 0 4px 18px; border-left: 2px solid var(--champagne); color: var(--gray); }
 .article-detail { max-width: 1040px; padding-top: 30px; padding-bottom: 80px; }
 .article-detail article { max-width: 780px; margin: 45px auto 30px; }
